@@ -929,6 +929,42 @@ def _assert_consistent_passes(connection: sqlite3.Connection) -> None:
         )
 
 
+def _deduplicate_merged_attempts(connection: sqlite3.Connection) -> None:
+    """Keep only the single authoritative newer attempt per (cell, seed, dataset, model)."""
+    duplicates = connection.execute(
+        "SELECT cell, seed, dataset, model FROM attempts "
+        "GROUP BY cell, seed, dataset, model HAVING COUNT(*) > 1"
+    ).fetchall()
+    if not duplicates:
+        return
+    remove_ids = []
+    for cell, seed, dataset, model in duplicates:
+        rows = connection.execute(
+            "SELECT attempt_id FROM attempts "
+            "WHERE cell = ? AND seed = ? AND dataset = ? AND model = ? "
+            "ORDER BY CASE WHEN status = 'skip' AND reason IN ('benchmark_exclusion', 'dummy_unavailable') "
+            "THEN 2 WHEN status = 'pass' THEN 1 ELSE 0 END DESC, timestamp DESC, attempt_id DESC",
+            (cell, seed, dataset, model),
+        ).fetchall()
+        remove_ids.extend((row[0],) for row in rows[1:])
+    connection.executemany("DELETE FROM attempts WHERE attempt_id = ?", remove_ids)
+    used = {
+        digest
+        for row in connection.execute(
+            "SELECT prediction_hash, probability_hash, ground_truth_hash FROM attempts"
+        )
+        for digest in row
+        if digest is not None
+    }
+    orphans = [
+        (digest,)
+        for (digest,) in connection.execute("SELECT hash FROM blobs")
+        if digest not in used
+    ]
+    if orphans:
+        connection.executemany("DELETE FROM blobs WHERE hash = ?", orphans)
+
+
 def consolidate_results(results_root: str | os.PathLike[str]) -> Path:
     """Merge writer bundles into a validated canonical database atomically."""
     root = Path(results_root).resolve()
@@ -1009,6 +1045,7 @@ def merge_results(sources: list[str | os.PathLike[str]], output: str | os.PathLi
             _assert_consistent_passes(connection)
             with closing(connection.execute(_ATTEMPT_SELECT)) as cursor:
                 consistent_truth_hashes(_attempt_from_row(row) for row in cursor)
+            _deduplicate_merged_attempts(connection)
             missing = connection.execute(
                 "SELECT attempt_id FROM attempts WHERE status = 'pass' "
                 "AND (prediction_hash IS NULL OR ground_truth_hash IS NULL) LIMIT 1"

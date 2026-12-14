@@ -10,6 +10,7 @@ import pytest
 
 from tabbench_bio.cli import main
 from tabbench_bio.config import config_for_cell
+from tabbench_bio.doctor import check_results
 from tabbench_bio.leaderboard import Leaderboard
 from tabbench_bio.result_store import (
     ResultRepository,
@@ -350,3 +351,58 @@ def test_merged_pipeline_generates_metrics_and_plot(tmp_path, monkeypatch):
         main()
     for path in (tmp_path / "elo.png", tmp_path / "leaderboard.csv"):
         assert path.stat().st_size > 0
+
+
+def test_merge_deduplicates_overlapping_dummy_keeping_newer_and_passes_doctor(tmp_path):
+    def run_bundle(root, models, *, timestamp):
+        config = {
+            "models": models,
+            "model_limits": {},
+            "model_overrides": {},
+            "cv_folds": 2,
+            "n_repetitions": 1,
+            "random_state": 42,
+            "bio_max_features": 10000,
+            "train_subsample": 100,
+            "datasets_classification": ["toy"],
+            "datasets_regression": [],
+        }
+        repository = ResultRepository(root / "cap_10000_n100", config)
+        for seed in range(2):
+            truth = pd.DataFrame({"target": [0, 1, 0, 1]}, index=range(seed * 4, seed * 4 + 4))
+            probability = pd.DataFrame({0: [0.5] * 4, 1: [0.5] * 4}, index=truth.index)
+            for model in models:
+                repository.write(
+                    {"dataset": "toy_0", "model": model, "status": "pass", "reason": ""},
+                    seed=seed,
+                    prediction=truth,
+                    probability=probability,
+                    ground_truth=truth,
+                )
+        with closing(sqlite3.connect(repository.writer_path)) as connection:
+            connection.execute("UPDATE attempts SET timestamp = ?", (timestamp,))
+            connection.commit()
+        return repository.writer_path
+
+    first = run_bundle(tmp_path / "base", ["DUMMY", "RF"], timestamp="2026-12-05T00:00:00Z")
+    second = run_bundle(tmp_path / "addon", ["DUMMY", "MY"], timestamp="2026-12-10T00:00:00Z")
+    with closing(sqlite3.connect(second)) as connection:
+        newer_dummy_ids = {
+            row[0]
+            for row in connection.execute("SELECT attempt_id FROM attempts WHERE model = 'DUMMY'")
+        }
+    output = merge_results([first, second], tmp_path / "merged" / "results.sqlite")
+    with closing(sqlite3.connect(output)) as connection:
+        dummy_rows = connection.execute(
+            "SELECT attempt_id, timestamp FROM attempts WHERE model = 'DUMMY'"
+        ).fetchall()
+        assert len(dummy_rows) == 2
+        assert {row[0] for row in dummy_rows} == newer_dummy_ids
+        assert {row[1] for row in dummy_rows} == {"2026-12-10T00:00:00Z"}
+        orphan_blobs = connection.execute(
+            "SELECT COUNT(*) FROM blobs b "
+            "WHERE NOT EXISTS (SELECT 1 FROM attempts a WHERE a.prediction_hash = b.hash "
+            "OR a.probability_hash = b.hash OR a.ground_truth_hash = b.hash)"
+        ).fetchone()[0]
+        assert orphan_blobs == 0
+    assert check_results(output) == []
