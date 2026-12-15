@@ -3,6 +3,7 @@ from copy import deepcopy
 
 import pytest
 
+from tabbench_bio.bio.datasets import get_spec, resolve_dataset_names
 from tabbench_bio.cli import _apply_run_filters
 
 
@@ -48,14 +49,29 @@ def test_clinical_filter_is_an_overlapping_slice_across_tasks():
     _apply_run_filters(other, _args(exclude_data_type=["Clinical"]))
     assert len(config["datasets_classification"]) == 7
     assert len(config["datasets_regression"]) == 3
-    for key in ["datasets_classification", "datasets_regression"]:
+    for task in ("classification", "regression"):
+        key = f"datasets_{task}"
         assert set(config[key]).isdisjoint(other[key])
-    _apply_run_filters(config, _args(include_data_type=["Gene Expression", "Gene expression"]))
+        assert other[key] == [
+            name for name in resolve_dataset_names(None, task) if not get_spec(name).clinical
+        ]
+    _apply_run_filters(config, _args(include_data_type=["Gene Expression"]))
     assert set(config["datasets_classification"]) == {
         "Clinical-PDAC-OS1y",
         "Clinical-NAFLD-Fibrosis",
     }
     assert not config["datasets_regression"]
+
+
+def test_curated_data_type_filter_does_not_expand_to_dashboard_aliases():
+    config = {
+        "models": ["RF"],
+        "datasets_classification": ["TDC-BBB-Martins"],
+        "datasets_regression": ["OpenML-430", "TDC-AqSolDB"],
+    }
+    _apply_run_filters(config, _args(include_data_type=["Molecular properties"]))
+    assert config["datasets_classification"] == []
+    assert config["datasets_regression"] == ["OpenML-430"]
 
 
 def test_dataset_filter_preserves_models_and_excludes_other_datasets():

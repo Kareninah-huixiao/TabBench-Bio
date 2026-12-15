@@ -292,7 +292,7 @@ def _dataset_overview(
             continue
         spec = get_spec(name)
         source = _display_source(spec.source)
-        data_type = " · ".join(spec.modalities)
+        data_type = f"{spec.data_type} · Clinical" if spec.clinical else spec.data_type
         task = spec.problem_type
         target = spec.target
         license_ = spec.license
@@ -478,7 +478,7 @@ def _build_breakdown(
             try:
                 spec = get_spec(name)
                 # This breakdown is a partition, so count only the primary modality.
-                data_type = spec.modalities[0]
+                data_type = spec.data_type or _display_source(spec.source)
                 task = spec.problem_type
             except Exception:
                 pass
@@ -582,8 +582,11 @@ def _build_grid(out_dir: str) -> dict | None:
     # Keep one row per result while allowing overlapping domain filters.
     datasets_by_domain: dict[str, set[str]] = {}
     for ds in raw["dataset"].unique():
-        for domain in get_spec(ds).modalities:
-            datasets_by_domain.setdefault(domain, set()).add(ds)
+        spec = get_spec(ds)
+        domain = spec.data_type or _display_source(spec.source) or "—"
+        datasets_by_domain.setdefault(domain, set()).add(ds)
+        if spec.clinical:
+            datasets_by_domain.setdefault("Clinical", set()).add(ds)
     distinct_domains = sorted(datasets_by_domain)
     # "all" pools every grid dataset; per-domain options are added only when the run spans
     # more than one domain (otherwise they would just duplicate "all").

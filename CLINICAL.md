@@ -7,6 +7,20 @@ across studies. Each task has one original modality and a second label,
 all ten or `--exclude-data-type Clinical` to omit them. Explicit dataset lists
 still constrain the selection.
 
+To reproduce a run on the original 46 datasets, reuse its cell configurations,
+source versions, split manifest and model environments. The CLI filters match
+the registry's exact data types, plus the Clinical tag. The site groups some
+types under a broader display name. For example, the CLI filter
+`Molecular properties` selects only the dataset with that curated type.
+The dashboard also includes fingerprint datasets in that category.
+
+The clinical sampling retries and training-constant filter apply only to the
+new loaders. Including all 56 datasets changes the pool for aggregate rankings
+even when every original fold score is identical. Compare the same roster for
+overall or per-modality Elo. Match hardware, thread counts and software
+versions as well. A tied nearest-neighbour distance, for example, can change
+which sample KNN uses on different machines.
+
 The Clinical filter identifies this curated extension. Other benchmark datasets
 may also have medical endpoints. The overall ranking and composition chart count
 each task once. The modality rankings overlap, so their counts cannot be added.
@@ -74,8 +88,11 @@ past six hours. Reject inverted admission or discharge times and check every
 unit stay in that hospitalization for death contradictions. Labs must have both
 collection and revision between −24 and +6 hours, in order. Blood pressures use
 the same window. Diagnosis and history entries must be available by hour six.
-The 186 hospital identifiers are assigned intact to five blocks by size alone.
-Missingness and recorded care intensity can reflect local practice.
+History and diagnosis indicators count documented codes. A zero means the code
+was not recorded in the window. An empty history and an explicit "No Health
+Problems" entry are distinct in the source. The 186 hospital identifiers are
+assigned intact to five blocks by size alone. Missingness and recorded care
+intensity can reflect local practice.
 
 **Liver fibrosis.** Combine [GSE135251](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE135251)
 (206), [GSE162694](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE162694) (112),
@@ -174,6 +191,26 @@ At the 2,000-feature cap and 20 training rows, the CLI produced 105
 classification and 45 regression scores across DUMMY, LR and LR-TUNED. The
 three models agreed on the held-out target digest for every fold. All 50
 tuning records used grouped validation and completed the seven-candidate grid.
+
+## Replay of the original 46 datasets
+
+The comparison against `54ecf23` covered 230 outer folds, all seven training
+budgets and all four feature caps for cache identity. Every split, training
+draw and cache path matched. At 2,000 features, DUMMY and KNN predictions,
+class probabilities and metrics matched between revisions for all 920 fits
+using 20 rows and the full training split. The full-training replay of saved
+fold scores also produced identical Elo results across all 32 metric and
+modality combinations at that cap.
+
+The historical MGYS00001056 and MGYS00005379 caches predate the correction
+to multiclass. The replay checked their archived fingerprints and three
+observed classes, then corrected only the task type in memory. Both revisions
+require refreshed caches for normal use. Against the published predictions,
+all 5,086 successful DUMMY results matched across the grid. With the original
+CPU count, 459 of 460 KNN results matched exactly. In TDC-AqSolDB fold 2 at
+20 rows, two predictions differed at ties for the fifth neighbour and one
+changed by less than `1e-12`. Both revisions produced the same local RMSE
+(2.348949, compared with 2.348939 in the published run).
 
 ## Baseline checks
 

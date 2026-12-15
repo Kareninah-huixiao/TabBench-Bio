@@ -1,6 +1,8 @@
 """Network-free protocol checks and an opt-in audit of the actual source releases."""
 
 import gzip
+import hashlib
+import json
 import os
 from dataclasses import replace
 
@@ -10,7 +12,8 @@ import pytest
 
 from tabbench_bio.benchmark import TabBenchBio
 from tabbench_bio.bio.adapter import bio_raw_to_dataset, load_bio_dataset
-from tabbench_bio.bio.datasets import get_spec, runnable_specs
+from tabbench_bio.bio.datasets import get_spec, resolve_dataset_names, runnable_specs
+from tabbench_bio.bio.fingerprint import spec_fingerprint
 from tabbench_bio.bio.loaders import get_loader
 from tabbench_bio.bio.loaders.clinical import RECIPES, ClinicalLoader, _assemble
 from tabbench_bio.bio.loaders.clinical.ehr import (
@@ -23,6 +26,7 @@ from tabbench_bio.bio.loaders.clinical.ehr import (
 from tabbench_bio.bio.loaders.clinical.molecular import _survival
 from tabbench_bio.bio.loaders.clinical.pdac import _deduplicate_counts, _verify
 from tabbench_bio.bio.loaders.clinical.tissue import _betas, expression_panel
+from tabbench_bio.bio.sample_order import sample_order_fingerprint
 from tabbench_bio.dashboard_data import dataset_metadata, modality_memberships
 from tabbench_bio.tuning import selection_split
 
@@ -39,6 +43,23 @@ EXPECTED = {
     "Clinical-GAinS-SRS1": (477, 2760, 271),
     "Clinical-NHANES-HbA1c": (12112, 66, None),
 }
+
+
+def test_original_roster_and_cache_identities_are_unchanged():
+    # Snapshot from 54ecf23, before the clinical extension. Include task and
+    # iteration order as well as the raw cache and TCGA alignment identities.
+    roster = [
+        [
+            (name, spec_fingerprint(get_spec(name)), sample_order_fingerprint(name))
+            for name in resolve_dataset_names(None, task)
+            if not get_spec(name).clinical
+        ]
+        for task in ("classification", "regression")
+    ]
+    assert [len(names) for names in roster] == [33, 13]
+    assert hashlib.sha256(json.dumps(roster).encode()).hexdigest() == (
+        "f2d879db3a5cb7aef273cf8a0d11fd2e6130145b16b3e29aa5ada367c5169cd0"
+    )
 
 
 def test_clinical_roster_is_a_second_modality_without_new_primary_categories():
@@ -212,6 +233,41 @@ def test_indicators_preserve_missingness_and_test_only_codes_are_dropped(tmp_pat
     train, test = bench._fit_apply_features(X.iloc[:3], X.iloc[3:], "Clinical-eICU_0")
     assert train.columns.equals(test.columns)
     assert "category_C" not in train and "category_B" in train
+
+
+def test_existing_grouped_task_keeps_original_draw_and_constant_features(tmp_path):
+    name = "TCGA-BRCA-Histology"
+    key = name + "_0"
+    bench = TabBenchBio(
+        [name, "Clinical-eICU"],
+        [],
+        cache_dir=str(tmp_path),
+        train_subsample=20,
+        random_state=0,
+        bio_max_features=3,
+    )
+    bench._training_groups[name] = pd.Series(["a", "b", "c"] * 20)
+    frame = pd.DataFrame(
+        {
+            "a": np.arange(60),
+            "b": np.arange(60) + 1,
+            "constant": 0,
+            "c": np.arange(60) + 2,
+            "d": np.arange(60) + 3,
+            "missing": np.nan,
+            "target": [0] * 54 + [1] * 6,
+        }
+    )
+    # With the pre-extension draw, both positives belong to one group. Only
+    # clinical recipes may retry that draw or remove a training constant.
+    draw = bench._subsample_train(frame, key)
+    expected = [59, 33, 56, 45, 4, 7, 32, 22, 11, 48, 2, 31, 30, 42, 37, 10, 26, 53, 38, 28]
+    assert draw.index.tolist() == expected
+    held_out = frame.drop(draw.index)
+    train, test = bench._fit_apply_features(draw, held_out, key)
+    columns = ["constant", "c", "d", "target"]
+    pd.testing.assert_frame_equal(train, draw[columns])
+    pd.testing.assert_frame_equal(test, held_out[columns])
 
 
 @pytest.mark.skipif("TABBENCH_CLINICAL_CACHE" not in os.environ, reason="opt-in source audit")

@@ -585,15 +585,20 @@ class TabBenchBio:
         # per-class quotas for every draw and use no features or model scores.
         for attempt in range(100):
             seed = self.random_state + attempt
+            # Keep the original frame sampling and ordering on the first draw.
             chosen = pd.concat(
-                [y[y == cls].sample(n=per[cls], random_state=seed) for cls in classes if per[cls]]
+                [
+                    train[y == cls].sample(n=per[cls], random_state=seed)
+                    for cls in classes
+                    if per[cls] > 0
+                ]
             )
             if groups is not None:
-                counts_by_group = pd.crosstab(groups.loc[chosen.index], chosen)
+                counts_by_group = pd.crosstab(groups.loc[chosen.index], chosen[label_col])
                 complete = (counts_by_group > 0) & (counts_by_group < counts_by_group.sum())
                 if not complete.all(axis=1).any():
                     continue
-            return train.loc[chosen.index].sample(frac=1, random_state=self.random_state)
+            return chosen.sample(frac=1, random_state=self.random_state)
         raise ValueError(f"{key}: no stratified sample permits a grouped inner holdout")
 
     def _split(self, data_df: DataFrame, dataset_name: str, dataset) -> tuple[DataFrame, DataFrame]:
