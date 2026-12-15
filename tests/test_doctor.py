@@ -291,3 +291,111 @@ def test_resource_allocation_checks_are_read_only(tmp_path, record, strict, expe
         assert any(expected_problem in problem for problem in problems)
     assert stats["attempted"] == 1
     assert database.read_bytes() == before
+
+
+def test_result_record_completeness_checks_pass_fail_and_skip_without_writing(tmp_path):
+    database = tmp_path / "results.sqlite"
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "CREATE TABLE attempts ("
+            "model TEXT, status TEXT, reason TEXT, record_json TEXT, "
+            "prediction_hash TEXT, probability_hash TEXT, ground_truth_hash TEXT)"
+        )
+        connection.executemany(
+            "INSERT INTO attempts VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [
+                (
+                    "RF",
+                    "pass",
+                    "",
+                    json.dumps(
+                        {
+                            "n_train_samples": 100,
+                            "n_test_samples": 25,
+                            "n_features": 500,
+                            "task_type": "classification",
+                            "train_time_s": 0.5,
+                            "inference_time_s": 0.1,
+                        }
+                    ),
+                    "pred_h",
+                    "proba_h",
+                    "truth_h",
+                ),
+                (
+                    "LATTICE",
+                    "fail",
+                    "fit_oom",
+                    json.dumps(
+                        {
+                            "n_train_samples": 41488,
+                            "n_test_samples": 10371,
+                            "n_features": 2048,
+                            "task_type": "classification",
+                            "error": "CUDA out of memory",
+                        }
+                    ),
+                    None,
+                    None,
+                    None,
+                ),
+                (
+                    "RF",
+                    "skip",
+                    "duplicate_cell",
+                    json.dumps({"n_train_samples": 100, "n_test_samples": 25}),
+                    None,
+                    None,
+                    None,
+                ),
+                ("RF", "skip", "benchmark_exclusion", json.dumps({}), None, None, None),
+            ],
+        )
+    before = database.read_bytes()
+    assert doctor.check_result_records(database) == []
+    assert database.read_bytes() == before
+
+    with sqlite3.connect(database) as connection:
+        connection.executemany(
+            "INSERT INTO attempts VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [
+                (
+                    "LATTICE",
+                    "fail",
+                    "fit_oom",
+                    json.dumps({"task_type": "classification", "error": "OOM"}),
+                    None,
+                    None,
+                    None,
+                ),
+                (
+                    "KNN",
+                    "pass",
+                    "",
+                    json.dumps(
+                        {
+                            "n_train_samples": 100,
+                            "n_test_samples": 25,
+                            "n_features": 500,
+                            "task_type": "classification",
+                            "train_time_s": None,
+                            "inference_time_s": 0.1,
+                        }
+                    ),
+                    "pred_h",
+                    None,
+                    "truth_h",
+                ),
+                ("TABM", "skip", "duplicate_cell", json.dumps({}), None, None, None),
+            ],
+        )
+    problems = doctor.check_result_records(database)
+    assert any(
+        "LATTICE (fail): 1 attempts with missing or invalid n_train_samples" in p for p in problems
+    )
+    assert any("KNN (pass): 1 attempts with missing or invalid train_time_s" in p for p in problems)
+    assert any("KNN (pass): 1 attempts with missing probability_hash" in p for p in problems)
+    assert any(
+        "TABM (skip:duplicate_cell): 1 attempts with missing or invalid n_train_samples" in p
+        for p in problems
+    )
