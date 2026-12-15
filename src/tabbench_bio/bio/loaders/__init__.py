@@ -33,6 +33,10 @@ def get_loader(spec: BioDatasetSpec, *, cache_dir: str | None = None) -> BioLoad
     from pathlib import Path
 
     source = spec.source
+    if source == "clinical":
+        from tabbench_bio.bio.loaders.clinical import ClinicalLoader
+
+        return ClinicalLoader(cache_dir=Path(cache_dir) / "clinical_raw" if cache_dir else None)
     if source == "geo":
         from tabbench_bio.bio.loaders.geo import GeoLoader
 

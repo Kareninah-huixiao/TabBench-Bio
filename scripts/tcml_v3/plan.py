@@ -50,19 +50,12 @@ def _job_shards(
     model_key: str, device: str, n_train: int | None, cv_folds: int
 ) -> list[tuple[int | None, int, int]]:
     """Return ``(seed_index, num_shards, shard_index)`` slices that fit inside 24h SLURM walls."""
-    if model_key == "AUTOGLUON":
-        # 5 folds x 4 dataset shards = 20 tasks/cell (~12 splits/task <= 12h worst-case).
+    if model_key == "AUTOGLUON" or n_train is None or n_train >= 500:
+        # Four shards keep all 56 datasets within the 18-split wall-time margin.
         return [
             (seed_index, 4, shard_index)
             for seed_index in range(cv_folds)
             for shard_index in range(4)
-        ]
-    if n_train is None or n_train >= 500:
-        # Large-sample cells (both CPU and GPU): 5 folds x 3 shards = 15 tasks/cell (<= 16 splits).
-        return [
-            (seed_index, 3, shard_index)
-            for seed_index in range(cv_folds)
-            for shard_index in range(3)
         ]
     return [(None, 1, 0)]
 

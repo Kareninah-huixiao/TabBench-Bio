@@ -170,7 +170,7 @@ def dataset_page(
     )
     for element_id, value in (
         ("detail-title", dataset["display_name"]),
-        ("detail-modality", dataset["modality"]),
+        ("detail-modality", " · ".join(dataset.get("modalities", [dataset["modality"]]))),
         (
             "detail-task",
             {

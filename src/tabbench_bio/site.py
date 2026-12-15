@@ -292,7 +292,7 @@ def _dataset_overview(
             continue
         spec = get_spec(name)
         source = _display_source(spec.source)
-        data_type = spec.data_type
+        data_type = " · ".join(spec.modalities)
         task = spec.problem_type
         target = spec.target
         license_ = spec.license
@@ -477,9 +477,8 @@ def _build_breakdown(
         if get_spec is not None:
             try:
                 spec = get_spec(name)
-                # Group by the curated biological modality; fall back to the source label
-                # for datasets that have no data_type curated yet.
-                data_type = spec.data_type or _display_source(spec.source)
+                # This breakdown is a partition, so count only the primary modality.
+                data_type = spec.modalities[0]
                 task = spec.problem_type
             except Exception:
                 pass
@@ -580,15 +579,12 @@ def _build_grid(out_dir: str) -> dict | None:
     caps = sorted({str(c) for c in df["max_features"].dropna()}, key=_sample_sort_key)
     samples = sorted({str(v) for v in df["n_train"]}, key=_sample_sort_key)
 
-    # Map each grid dataset to its biological domain (the curated data_type, falling back to
-    # the source label) so the client can restrict the Elo to one domain. Mirrors the
-    # Breakdown tab's grouping.
-    domain_of: dict[str, str] = {}
+    # Keep one row per result while allowing overlapping domain filters.
+    datasets_by_domain: dict[str, set[str]] = {}
     for ds in raw["dataset"].unique():
-        spec = get_spec(ds)
-        domain_of[ds] = spec.data_type or _display_source(spec.source) or "—"
-    raw["__domain"] = raw["dataset"].map(domain_of)
-    distinct_domains = sorted(set(raw["__domain"]))
+        for domain in get_spec(ds).modalities:
+            datasets_by_domain.setdefault(domain, set()).add(ds)
+    distinct_domains = sorted(datasets_by_domain)
     # "all" pools every grid dataset; per-domain options are added only when the run spans
     # more than one domain (otherwise they would just duplicate "all").
     domains = ["all"] + (distinct_domains if len(distinct_domains) > 1 else [])
@@ -623,9 +619,9 @@ def _build_grid(out_dir: str) -> dict | None:
                 if base_cell.empty:
                     continue
                 for domain in domains:
-                    cell = (
-                        base_cell if domain == "all" else base_cell[base_cell["__domain"] == domain]
-                    )
+                    cell = base_cell
+                    if domain != "all":
+                        cell = base_cell[base_cell["dataset"].isin(datasets_by_domain[domain])]
                     if cell.empty:
                         continue
                     rows = _cell_elo_rows(cell, metric)

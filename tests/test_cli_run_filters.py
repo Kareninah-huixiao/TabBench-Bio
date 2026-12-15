@@ -41,6 +41,23 @@ def test_empty_dataset_lists_stay_empty():
     assert config["datasets_classification"] == config["datasets_regression"] == []
 
 
+def test_clinical_filter_is_an_overlapping_slice_across_tasks():
+    config = {"models": ["RF"], "datasets_classification": None, "datasets_regression": None}
+    other = deepcopy(config)
+    _apply_run_filters(config, _args(include_data_type=["Clinical"]))
+    _apply_run_filters(other, _args(exclude_data_type=["Clinical"]))
+    assert len(config["datasets_classification"]) == 7
+    assert len(config["datasets_regression"]) == 3
+    for key in ["datasets_classification", "datasets_regression"]:
+        assert set(config[key]).isdisjoint(other[key])
+    _apply_run_filters(config, _args(include_data_type=["Gene Expression", "Gene expression"]))
+    assert set(config["datasets_classification"]) == {
+        "Clinical-PDAC-OS1y",
+        "Clinical-NAFLD-Fibrosis",
+    }
+    assert not config["datasets_regression"]
+
+
 def test_dataset_filter_preserves_models_and_excludes_other_datasets():
     config = _config()
     _apply_run_filters(config, _args(include_dataset=["OpenML-1138"]))

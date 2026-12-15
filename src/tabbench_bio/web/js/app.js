@@ -1501,7 +1501,8 @@ function renderFailures() {
   const caps = [...new Set(DATA.cell_options.map(cell => budgetValue(cell.feature_cap)))].sort((a, b) => budgetRank(a) - budgetRank(b));
   const samples = [...new Set(DATA.cell_options.map(cell => budgetValue(cell.n_train)))].sort((a, b) => budgetRank(a) - budgetRank(b));
   const counts = new Map();
-  DATA.failure_summary.filter(row => row.model_id === modelId && (domain === "all" || row.modality === domain)).forEach(row => {
+  DATA.failure_summary.filter(row => row.model_id === modelId &&
+    (domain === "all" || row.modality === domain || (domain === "Clinical" && row.clinical))).forEach(row => {
     const key = `${row.model_id}|${row.cell}`;
     const sum = counts.get(key) || { pass: 0, fail: 0, skip: 0 };
     ["pass", "fail", "skip"].forEach(status => { sum[status] += row[status]; });

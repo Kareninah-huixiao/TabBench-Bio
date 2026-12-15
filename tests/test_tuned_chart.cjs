@@ -7,14 +7,23 @@ const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../src/tabbench_bio/web/js/app.js'), 'utf8')
   .replace('main().catch(showLoadError);', '');
 
+function appContext(elements = {}) {
+  const context = vm.createContext({ URL, document: {
+    currentScript: { src: 'https://tabbench-bio.eu/js/app.js' },
+    body: { classList: { contains: () => false } },
+    getElementById: id => elements[id],
+  } });
+  vm.runInContext(source, context);
+  return context;
+}
+
 function plot(rows) {
   const models = Object.fromEntries(rows.map(row => [row.model_id, {
     ...row, tuned_from: 'tuned_from' in row ? row.tuned_from
       : row.model_id.endsWith('-TUNED') ? row.model_id.slice(0, -6) : null,
     regular_max_features: null, training_data_overlap: row.training_data_overlap === true,
   }]));
-  const context = vm.createContext({ document: { body: { classList: { contains: () => false } } } });
-  vm.runInContext(source, context);
+  const context = appContext();
   context.input = { models };
   context.rows = rows;
   return vm.runInContext('DATA = input; eloPlotSpec(rows, false, 10000)', context);
@@ -33,9 +42,9 @@ test('tuned bars end at the tuned rating, including decreases and zero changes',
     assert.equal(delta.base[0], 1000);
     assert.equal(delta.base[0] + delta.x[0], tuned);
     assert.equal(endpoint.x[0], tuned);
-    assert.equal(endpoint.error_x.array[0], tuned < 0 ? null : 20);
+    assert.equal(endpoint.error_x.array[0], tuned < 0 ? undefined : 20);
     assert.equal(spec.layout.shapes[0].x0, 1000);
-    assert.ok(spec.layout.xaxis.range[0] <= (tuned < 0 ? tuned : tuned - 20));
+    assert.equal(spec.layout.xaxis.range[0], 0);
   }
 });
 
@@ -62,8 +71,8 @@ test('registry parent and overlap metadata work for an arbitrary variant name', 
   const spec = plot([row('RF', 1000), variant]);
   assert.equal(spec.paired.length, 1);
   assert.equal(spec.traces[1].base[0], 1000);
-  assert.match(spec.traces[1].customdata[0][0], /†/);
-  assert.match(spec.traces[1].customdata[0][6], /training data/);
+  assert.equal(spec.traces[1].customdata[0][0], variant.display);
+  assert.match(spec.traces[1].customdata[0][6], /† .*training data/);
 });
 
 
@@ -87,11 +96,7 @@ function runtime(rows, elements = {}) {
   const models = Object.fromEntries(rows.map(item => [item.model_id, {
     ...item, tuned_from: item.tuned_from || null, training_data_overlap: false,
   }]));
-  const context = vm.createContext({ document: {
-    body: { classList: { contains: () => false } },
-    getElementById: id => elements[id],
-  } });
-  vm.runInContext(source, context);
+  const context = appContext(elements);
   context.input = { models };
   context.rows = rows;
   vm.runInContext('DATA = input;', context);
@@ -107,7 +112,7 @@ test('line views prefer registry-linked tuned versions and retain standalone mod
 });
 
 test('tuning keys share the bottom family legend only when pairs exist', () => {
-  const elements = { 'family-legend': {}, 'elo-overlap-warning': {} };
+  const elements = { 'family-legend': {}, 'elo-overlap-warning': {}, 'elo-classification-warning': {} };
   const context = runtime([row('RF', 1000)], elements);
   vm.runInContext('renderFamilyLegend(rows, true)', context);
   assert.match(elements['family-legend'].innerHTML, /legend-tuning-change/);
@@ -133,7 +138,12 @@ test('dense timing plots retain every label without overlaps on desktop and mobi
     boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => {
       assert.ok(!(a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]), 'labels overlap');
     }));
-    assert.ok(spec.traces.slice(1).every(trace => trace.hovertemplate.includes('%{customdata}')));
+    // Each model gets one tooltip, including those already on the frontier.
+    const hoverIds = spec.traces.filter(trace => trace.hoverinfo !== 'skip').flatMap(trace => {
+      assert.match(trace.hovertemplate, /%\{customdata\}/);
+      return trace.ids;
+    });
+    assert.deepEqual(Array.from(hoverIds).sort(), rows.map(r => r.model_id).sort());
   }
 });
 
@@ -153,14 +163,14 @@ test('negative estimates retain only a nonnegative visible interval portion', ()
   const crossing = { ...row('RF-TUNED', -10), Elo_lo: -50, Elo_hi: 40 };
   const spec = plot([row('RF', 1000), crossing]);
   assert.equal(spec.traces[2].x[0], -10);
-  assert.equal(spec.traces[2].error_x.array[0], null);
+  assert.equal(spec.traces[2].error_x.array[0], undefined);
   const clipped = spec.traces[3];
   assert.equal(clipped.x[0], 0);
   assert.equal(clipped.error_x.array[0], 40);
   assert.equal(clipped.error_x.arrayminus[0], 0);
   const negative = plot([row('RF', 1000), row('RF-TUNED', -100)]);
   assert.equal(negative.traces.length, 3);
-  assert.equal(negative.traces[2].error_x.array[0], null);
+  assert.equal(negative.traces[2].error_x.array[0], undefined);
 });
 
 test('budget curves clip displayed intervals without changing line values', () => {
@@ -206,8 +216,7 @@ test('improvements, regressions and ties sort by maximum without changing rating
 
 
 test('show all reveals negative Elo and untuned model curves', () => {
-  const context = vm.createContext({ document: { body: { classList: { contains: () => false } } } });
-  vm.runInContext(source, context);
+  const context = appContext();
   context.rows = [row('RF', 1000), row('DUMMY', -100)];
   context.models = Object.fromEntries(context.rows.map(r => [r.model_id, {...r, tuned_from: null}]));
   const result = vm.runInContext('DATA = {models}; SHOW_ALL_MODELS = true; eloPlotSpec(rows, false, 10000)', context);
@@ -217,8 +226,7 @@ test('show all reveals negative Elo and untuned model curves', () => {
 });
 
 test('rank stability responds to exclusions and handles tied ranks', () => {
-  const context = vm.createContext({});
-  vm.runInContext(source, context);
+  const context = appContext();
   context.rows = [
     {cell:'a', model_id:'RF', Elo:1}, {cell:'a', model_id:'CAT', Elo:2}, {cell:'a', model_id:'XT', Elo:3},
     {cell:'b', model_id:'RF', Elo:1}, {cell:'b', model_id:'CAT', Elo:3}, {cell:'b', model_id:'XT', Elo:2},

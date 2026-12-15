@@ -87,23 +87,23 @@ def test_tcml_v3_plan_generates_28_valid_cells_and_clean_jobs(tmp_path):
         if profile != "autogluon":
             assert "AUTOGLUON" not in base_models
 
-    # Large GPU and tuned CPU cells are sharded 5 folds x 3 shards = 15 tasks/cell; all IDs unique.
+    # Large CPU and GPU cells have four shards per fold, including tuned models.
     gpu_ids = [j["job_id"] for j in plan["gpu_jobs"]]
     cpu_ids = [j["job_id"] for j in plan["cpu_jobs"]]
     assert len(gpu_ids) == len(set(gpu_ids)) and len(cpu_ids) == len(set(cpu_ids))
     cap_full_tabpfn = [
         j for j in plan["gpu_jobs"] if j["cell"] == "cap_full" and j["model"] == "TABPFN-V3.5"
     ]
-    assert len(cap_full_tabpfn) == 15
+    assert len(cap_full_tabpfn) == 20
     assert {(j["seed_index"], j["num_shards"], j["shard_index"]) for j in cap_full_tabpfn} == {
-        (s, 3, sh) for s in range(5) for sh in range(3)
+        (s, 4, sh) for s in range(5) for sh in range(4)
     }
     cap_full_rf_tuned = [
         j for j in plan["cpu_jobs"] if j["cell"] == "cap_full" and j["model"] == "RF-TUNED"
     ]
-    assert len(cap_full_rf_tuned) == 15
+    assert len(cap_full_rf_tuned) == 20
     cap_full_rf = [j for j in plan["cpu_jobs"] if j["cell"] == "cap_full" and j["model"] == "RF"]
-    assert len(cap_full_rf) == 15
+    assert len(cap_full_rf) == 20
 
 
 def test_tcml_v3_shell_and_sbatch_scripts_use_lf_and_expected_slurm_flags():

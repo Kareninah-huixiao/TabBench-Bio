@@ -357,7 +357,7 @@ def write_dataset_registry_summary(site_dir: Path) -> None:
             f'<a class="dataset-name dataset-link" href="{escape(detail)}">'
             f"{escape(dataset['display_name'])}</a>"
             f'<span class="dataset-id">{escape(dataset["dataset_id"])}</span>',
-            escape(dataset["modality"]),
+            escape(" · ".join(dataset.get("modalities", [dataset["modality"]]))),
             escape(dataset["target"]),
             escape(dataset["task"]),
             source,

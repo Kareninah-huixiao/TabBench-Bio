@@ -775,5 +775,692 @@
     "license": "CC BY 4.0",
     "notes": "Primary ST001000 AN001880 C18-negative table: 121 PRISM participants (68 CD, 53 UC), 2121 metabolite features. Target 1=CD, 0=UC. Participant IDs and diagnosis fields excluded from X; log1p only, with source NA retained for training-fitted missingness handling. External 43-person UMCGIBD cohort excluded from benchmark CV. Within-PRISM batch/plate metadata remain unavailable.",
     "description": "Untargeted stool metabolomics measurements from the PRISM inflammatory bowel disease cohort, using the study's C18 negative-ion mass spectrometry data. The task is to distinguish Crohn's disease from ulcerative colitis using metabolite feature abundances."
+  },
+  {
+    "bio_id": "Clinical-PDAC-OS1y",
+    "display_name": "Pancreatic cancer mortality by one year",
+    "source": "clinical",
+    "fetch_id": "pdac",
+    "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE79668",
+    "citation": "TCGA-PAAD (Raphael et al., 2017, Nicolle et al., 2019), Cao et al. (2021) CPTAC-3, ICGC release 28 PACA-AU and PACA-CA, Kirby et al. (2016) GSE79668.",
+    "data_type": "Gene Expression",
+    "clinical": true,
+    "target": "death_365d",
+    "problem_type": "binary",
+    "group_column": "study",
+    "enabled": true,
+    "redistributable": false,
+    "license": "GDC, ICGC, cBioPortal and GEO source terms",
+    "description": "Primary pancreatic tumour RNA sequencing from five cohorts is used to classify death within 365 days of diagnosis. The benchmark holds out one cohort at a time.",
+    "notes": "Broad histology with variable specimen timing and treatment. Incomplete follow-up without a known one-year outcome is excluded. Shared protein-coding genes, per-sample log1p counts per million.",
+    "download_files": {
+      "hgnc.txt": {
+        "url": "https://storage.googleapis.com/public-download-files/hgnc/archive/archive/monthly/tsv/hgnc_complete_set_2026-12-04.txt",
+        "checksum": "e6f1e245ac6bf195bb71f5b7f0f19f0eff29aebb566efa93a75caae8d0d90526",
+        "algorithm": "sha256"
+      },
+      "GSE79668_51_tumors_sharedgenecounts.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE79nnn/GSE79668/suppl/GSE79668_51_tumors_sharedgenecounts.txt.gz",
+        "checksum": "721cd3a0d1155375ea054f410f65497568284135f32ad59157d62a564cba54f8",
+        "algorithm": "sha256"
+      },
+      "GSE79668_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE79nnn/GSE79668/matrix/GSE79668_series_matrix.txt.gz",
+        "checksum": "b2226fd096f27a9e5caf32cca3491d1f1e52082ce6e9876b2b1c1f67d88e4754",
+        "algorithm": "sha256"
+      },
+      "exp_seq.tsv.gz": {
+        "url": "https://object.genomeinformatics.org/icgc25k-open/release_28/headers/exp_seq.tsv.gz",
+        "checksum": "bef09b289eeb983f35c29efde8fda696fe5a19170a77aad56367cf595c15f669",
+        "algorithm": "sha256"
+      },
+      "specimen.tsv.gz": {
+        "url": "https://object.genomeinformatics.org/icgc25k-open/release_28/headers/specimen.tsv.gz",
+        "checksum": "a12eafe4c0501c1c04dd0e5761cfc2ab57da6f69dd88ca530f04ab1ac21180b4",
+        "algorithm": "sha256"
+      },
+      "donor.tsv.gz": {
+        "url": "https://object.genomeinformatics.org/icgc25k-open/release_28/headers/donor.tsv.gz",
+        "checksum": "c548d102fa777a3928a5388d5248dfaed0dfa4c4d57abdbf06df16d89941cd2c",
+        "algorithm": "sha256"
+      },
+      "cao.json": {
+        "url": "https://www.cbioportal.org/api/studies/paad_cptac_2021/clinical-data?clinicalDataType=PATIENT",
+        "checksum": "be18e6de19f7553c1f08882c94ea1b232f4258e6d56518c0a898dc1206614a51",
+        "algorithm": "sha256"
+      },
+      "nicolle.txt": {
+        "url": "https://raw.githubusercontent.com/cit-bioinfo/TCGA_PAAD_survival/64c20b2e131ad7f54a43210ae1141b37a28c241f/PublishedSampleTable.txt",
+        "checksum": "3852fed8d674838ea255a1db91e758e0c3ee3b6a1f844c6a56e93bf9170ef133",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "Clinical-CRC",
+    "display_name": "Colorectal cancer across five countries",
+    "source": "clinical",
+    "fetch_id": "crc",
+    "source_url": "https://bioconductor.org/packages/curatedMetagenomicData/",
+    "citation": "curatedMetagenomicData, FengQ 2015 EH5530, ZellerG 2014 EH5938, YuJ 2015 EH5926, VogtmannE 2016 EH5878, YachidaS 2019 EH7259.",
+    "data_type": "Metagenomics",
+    "clinical": true,
+    "target": "crc",
+    "problem_type": "binary",
+    "group_column": "country",
+    "enabled": true,
+    "redistributable": false,
+    "license": "curatedMetagenomicData and originating study terms",
+    "description": "Stool metagenomic species abundances distinguish adults with colorectal cancer from controls in five countries. Each country is represented by a different study.",
+    "notes": "Log1p of percentage abundance. Excludes few-polyps controls. Collection relative to colonoscopy and bowel preparation varies by study. Remove species absent from training.",
+    "train_prevalence_filter": 0.001,
+    "download_files": {
+      "sampleMetadata.rda": {
+        "url": "https://raw.githubusercontent.com/waldronlab/curatedMetagenomicData/f88ac2ee84df7094d04cbf225a9d4679fc4b8986/data/sampleMetadata.rda",
+        "checksum": "168c8650d2893dcb49930b9b85a4187637775c9aae0a8023efb4cca52dc73444",
+        "algorithm": "sha256"
+      },
+      "FengQ_2015.rda": {
+        "url": "https://mghp.osn.xsede.org/bir190004-bucket01/ExperimentHub/curatedMetagenomicData/2021-03-31/FengQ_2015/2021-03-31.FengQ_2015.relative_abundance.rda",
+        "checksum": "7d33b4813f36ee3aa49e5ade0598bb6283c724a44591f316d49d9c349c871304",
+        "algorithm": "sha256"
+      },
+      "ZellerG_2014.rda": {
+        "url": "https://mghp.osn.xsede.org/bir190004-bucket01/ExperimentHub/curatedMetagenomicData/2021-03-31/ZellerG_2014/2021-03-31.ZellerG_2014.relative_abundance.rda",
+        "checksum": "d8e0f3fd00b2339b1aa929197ca0869c43990ff885a04fc675e70d4aff5604b2",
+        "algorithm": "sha256"
+      },
+      "YuJ_2015.rda": {
+        "url": "https://mghp.osn.xsede.org/bir190004-bucket01/ExperimentHub/curatedMetagenomicData/2021-03-31/YuJ_2015/2021-03-31.YuJ_2015.relative_abundance.rda",
+        "checksum": "7c5b4fc3bac6e83371105e147b40c41aa4399f005619da4ed2a92fa6ef777272",
+        "algorithm": "sha256"
+      },
+      "VogtmannE_2016.rda": {
+        "url": "https://mghp.osn.xsede.org/bir190004-bucket01/ExperimentHub/curatedMetagenomicData/2021-03-31/VogtmannE_2016/2021-03-31.VogtmannE_2016.relative_abundance.rda",
+        "checksum": "ba624fa7a51c002909b54c8783073e861f3c512c4295cc82571bc6cce9dfe8da",
+        "algorithm": "sha256"
+      },
+      "YachidaS_2019.rda": {
+        "url": "https://mghp.osn.xsede.org/bir190004-bucket01/ExperimentHub/curatedMetagenomicData/2021-10-14/YachidaS_2019/2021-10-14.YachidaS_2019.relative_abundance.rda",
+        "checksum": "b006db1159b11f9401f79137c0d83a8bc8322ff02443d0410da90d729c3b8d78",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "Clinical-DIVINE",
+    "display_name": "DIVINE COVID-19 hospital mortality",
+    "source": "clinical",
+    "fetch_id": "divine",
+    "source_url": "https://zenodo.org/records/19206706",
+    "citation": "Carmezim Correia, Pallarès, Satorra and Tebé. DIVINE datasets, doi:10.5281/zenodo.19206706, doi:10.1038/s41597-026-07479-7.",
+    "data_type": "Misc",
+    "clinical": true,
+    "target": "exitus",
+    "problem_type": "binary",
+    "group_column": "hospital",
+    "enabled": true,
+    "redistributable": false,
+    "license": "CC BY 4.0",
+    "description": "Admission measurements and prior health records predict in-hospital mortality among eligible COVID-19 admissions at five Barcelona hospitals. Each hospital is held out in turn.",
+    "notes": "Excludes symptom, vaccination, prognostic score, ceiling, wave and follow-up features. Care ceilings and hospital-specific documentation can still confound the task. Source excludes short stays.",
+    "download_files": {
+      "divine.zip": {
+        "url": "https://zenodo.org/api/records/19206706/files/bruigtp/DIVINE-datasets-DIVINE-datasets.zip/content",
+        "checksum": "3b7df1c64fd1900b87e72b7e19d90c43c1ce3767bb457b9a54720457907eb2ce",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "Clinical-eICU",
+    "display_name": "eICU six-hour hospital mortality",
+    "source": "clinical",
+    "fetch_id": "eicu",
+    "source_url": "https://physionet.org/content/eicu-crd-demo/2.0.1/",
+    "citation": "Johnson, Pollard, Badawi and Raffa. eICU CRD Demo 2.0.1, PhysioNet, doi:10.13026/4mxk-na84.",
+    "data_type": "Misc",
+    "clinical": true,
+    "target": "hospital_death",
+    "problem_type": "binary",
+    "group_column": "hospital_block",
+    "enabled": true,
+    "redistributable": false,
+    "license": "Open Data Commons Open Database License v1.0",
+    "description": "A six-hour ICU landmark defines the population for hospital mortality prediction using admission characteristics, laboratory results, blood pressure, history and recorded diagnoses. Five folds separate hospitals.",
+    "notes": "One adult stay per patient, 186 hospital identifiers. Excludes chronology and death contradictions. Recorded data availability, diagnoses and care intensity may encode institutional practice.",
+    "download_files": {
+      "patient.csv.gz": {
+        "url": "https://physionet.org/files/eicu-crd-demo/2.0.1/patient.csv.gz",
+        "checksum": "15e1eb52169828e3cfff3b67132a087298de4d0365bbb31bb294f6043bffd474",
+        "algorithm": "sha256"
+      },
+      "lab.csv.gz": {
+        "url": "https://physionet.org/files/eicu-crd-demo/2.0.1/lab.csv.gz",
+        "checksum": "e06852850abeb65211bc22ac43f17121ba41b14656fac862396449af84d8273a",
+        "algorithm": "sha256"
+      },
+      "vitalAperiodic.csv.gz": {
+        "url": "https://physionet.org/files/eicu-crd-demo/2.0.1/vitalAperiodic.csv.gz",
+        "checksum": "c294f46647990cb648b3ebfa589e83f330bdc0c2c922b5e8f23aa0ef99954635",
+        "algorithm": "sha256"
+      },
+      "pastHistory.csv.gz": {
+        "url": "https://physionet.org/files/eicu-crd-demo/2.0.1/pastHistory.csv.gz",
+        "checksum": "3af6e3101c037347365d81daf73ea487ba12e14a6a10f0b2ed53beed2e30c7d5",
+        "algorithm": "sha256"
+      },
+      "admissionDx.csv.gz": {
+        "url": "https://physionet.org/files/eicu-crd-demo/2.0.1/admissionDx.csv.gz",
+        "checksum": "607020180f1c7fbbc994a23552d6a4fdc70b86d4abc8e1b36f3ee28e96f15c42",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "Clinical-NAFLD-Fibrosis",
+    "display_name": "Liver fibrosis stage",
+    "source": "clinical",
+    "fetch_id": "fibrosis",
+    "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE135251",
+    "citation": "GEO GSE135251, GSE130970, GSE162694, GSE174478 and GSE240729.",
+    "data_type": "Gene Expression",
+    "clinical": true,
+    "target": "fibrosis_stage",
+    "problem_type": "multiclass",
+    "group_column": "study",
+    "enabled": true,
+    "redistributable": false,
+    "license": "NCBI GEO and individual submitter terms",
+    "description": "Liver RNA measurements predict histological fibrosis stages F0 through F4 in five fatty liver disease studies. Study holdouts include differences in specimen processing and biopsy procedure.",
+    "notes": "Five classes, no healthy controls. Six VCU control identities inferred from histology and supplement. Explants are enriched at F4. Sample-wise log1p counts per million over shared genes.",
+    "download_files": {
+      "hgnc.txt": {
+        "url": "https://storage.googleapis.com/public-download-files/hgnc/archive/archive/monthly/tsv/hgnc_complete_set_2026-12-04.txt",
+        "checksum": "e6f1e245ac6bf195bb71f5b7f0f19f0eff29aebb566efa93a75caae8d0d90526",
+        "algorithm": "sha256"
+      },
+      "GSE130970_counts.csv.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE130nnn/GSE130970/suppl/GSE130970_all_sample_salmon_tximport_counts_entrez_gene_ID.csv.gz",
+        "checksum": "d33226c580f39f6d640d82f089b18917da584056dbe2cb1a5ce4d627848ffb56",
+        "algorithm": "sha256"
+      },
+      "GSE130970_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE130nnn/GSE130970/matrix/GSE130970_series_matrix.txt.gz",
+        "checksum": "add9a76443996d78439c622275aa51237505e9c83951bf5319298266f2604cbf",
+        "algorithm": "sha256"
+      },
+      "GSE135251_RAW.tar": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE135nnn/GSE135251/suppl/GSE135251_RAW.tar",
+        "checksum": "0f4527224ad66cfa9e3f1a603b2a460554876200b2e964e7b0c9798bf13537aa",
+        "algorithm": "sha256"
+      },
+      "GSE135251_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE135nnn/GSE135251/matrix/GSE135251_series_matrix.txt.gz",
+        "checksum": "9b3680544b52428d319af436e88748cf90fa0ebbcfe399cf5525e4acf0e2c78a",
+        "algorithm": "sha256"
+      },
+      "GSE162694_raw_counts.csv.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE162nnn/GSE162694/suppl/GSE162694_raw_counts.csv.gz",
+        "checksum": "c8c882e477dcd8a5d5f48f749a9178409829b7d3391e5dbb0c11aeafd36c0822",
+        "algorithm": "sha256"
+      },
+      "GSE162694_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE162nnn/GSE162694/matrix/GSE162694_series_matrix.txt.gz",
+        "checksum": "d5e84d5044021d78cb1aa79ebff49a98ae91545bda8b8d90a29b1b0da7e8fa16",
+        "algorithm": "sha256"
+      },
+      "GSE174478_raw_gene_counts_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE174nnn/GSE174478/suppl/GSE174478_raw_gene_counts_matrix.txt.gz",
+        "checksum": "9c3e67b931255017b5231e09e6cc2e3c275288769c4ca65565db77f6f262d313",
+        "algorithm": "sha256"
+      },
+      "GSE174478_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE174nnn/GSE174478/matrix/GSE174478_series_matrix.txt.gz",
+        "checksum": "2aa5318b0b7b13aab3b106613376b3f1b4bf58b880e4af832831013b7760a0ed",
+        "algorithm": "sha256"
+      },
+      "GSE240729_merged.counts.67samp.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE240nnn/GSE240729/suppl/GSE240729_merged.counts.67samp.txt.gz",
+        "checksum": "61db7ad318d9571eab1e7b40006ab22309d9af5f38f601b6830d773334f1b03b",
+        "algorithm": "sha256"
+      },
+      "GSE240729_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE240nnn/GSE240729/matrix/GSE240729_series_matrix.txt.gz",
+        "checksum": "8343042b9221230096516b6f127407680975b39d91a083754cdbaf6cd112cd08",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "Clinical-Placenta-GA",
+    "display_name": "Gestational age from placental methylation",
+    "source": "clinical",
+    "fetch_id": "placenta",
+    "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE98224",
+    "citation": "GEO GSE98224, GSE100197, GSE71678, GSE169598 and GSE307289.",
+    "data_type": "DNA Methylation",
+    "clinical": true,
+    "target": "gestational_weeks",
+    "problem_type": "regression",
+    "group_column": "study",
+    "enabled": true,
+    "redistributable": false,
+    "license": "NCBI GEO and individual submitter terms",
+    "description": "Placental DNA methylation measured at delivery is used to estimate recorded gestational age in weeks across five studies using 450K or EPIC arrays.",
+    "notes": "Retrospective estimate. Excludes Vancouver replicates and the shared plate, retains Toronto days. Cohort-specific age range, pathology, measurement precision and preprocessing affect calibration.",
+    "source_max_features": 30000,
+    "download_files": {
+      "GSE100197_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE100nnn/GSE100197/matrix/GSE100197_series_matrix.txt.gz",
+        "checksum": "47c2e11e263b815226d4bd7a6d7929464bcd7c8c2fe716e4354ebb34ba7431ae",
+        "algorithm": "sha256"
+      },
+      "GSE169598_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE169nnn/GSE169598/matrix/GSE169598_series_matrix.txt.gz",
+        "checksum": "7fd20e6b8b82b6d7dfd47e80c1e9e50942224324923c16a8d683fdca6d9d211c",
+        "algorithm": "sha256"
+      },
+      "GSE307289_processed_betas.csv.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE307nnn/GSE307289/suppl/GSE307289_processed_betas.csv.gz",
+        "checksum": "7bea631546fb9b272264fa92e8a6c778ef69ce116e2593bd16d8a6682ef30c8b",
+        "algorithm": "sha256"
+      },
+      "GSE307289_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE307nnn/GSE307289/matrix/GSE307289_series_matrix.txt.gz",
+        "checksum": "d00af6731214d91bb3c34fd97a03263d47c7c4a4e8d8f6ec96115d69dc104c2b",
+        "algorithm": "sha256"
+      },
+      "GSE71678_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE71nnn/GSE71678/matrix/GSE71678_series_matrix.txt.gz",
+        "checksum": "fe4f728549b9fb3e5d7c6c857042161f8f1a6d4320244558738751c628289449",
+        "algorithm": "sha256"
+      },
+      "GSE98224-GPL13534_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE98nnn/GSE98224/matrix/GSE98224-GPL13534_series_matrix.txt.gz",
+        "checksum": "7e26614bd8cf381504285717fbde6a8178688c54a18faff7265e9e6b7d523dc0",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "Clinical-4C-eGFR",
+    "display_name": "4C pediatric kidney function",
+    "source": "clinical",
+    "fetch_id": "olink",
+    "source_url": "https://zenodo.org/records/20622389",
+    "citation": "Bartolomaeus et al. 4C serum Olink data, doi:10.5281/zenodo.20622389.",
+    "data_type": "Misc",
+    "clinical": true,
+    "target": "log_egfr",
+    "problem_type": "regression",
+    "group_column": "plate_pair",
+    "enabled": true,
+    "redistributable": false,
+    "license": "CC BY 4.0",
+    "description": "A targeted Olink panel of 77 serum proteins estimates log eGFR in children with chronic kidney disease. Pairs of assay plates define the five folds.",
+    "notes": "Cross-sectional. Use QC-passing raw NPX including below-detection values and zeros. Source normalization across plates 1–9 and the atypical plate 10 limit independent batch claims.",
+    "download_files": {
+      "olinkdata_4c_raw_imputed.csv": {
+        "url": "https://zenodo.org/api/records/20622389/files/olinkdata_4c_raw_imputed.csv/content",
+        "checksum": "62a13f5a17b37f8d838d40ada9c04edda1b836015cfab4a1ea1e72a0d79631f5",
+        "algorithm": "sha256"
+      },
+      "metadata_4C_age_sex_egfr_uacr.csv": {
+        "url": "https://zenodo.org/api/records/20622389/files/metadata_4C_age_sex_egfr_uacr.csv/content",
+        "checksum": "91077d2c676195f92ab1f4331aaf8779b5a87d89d5dde025fde2cf4193391fba",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "Clinical-RCC-OS24m",
+    "display_name": "CheckMate 025 renal cancer survival",
+    "source": "clinical",
+    "fetch_id": "checkmate",
+    "source_url": "https://www.metabolomicsworkbench.org/data/DRCCMetadata.php?StudyID=ST001237",
+    "citation": "Li et al. (2019), doi:10.1038/s41467-019-12361-9. Metabolomics Workbench ST001237 / AN002055, doi:10.21228/M8NQ4J.",
+    "data_type": "Metabolomics",
+    "clinical": true,
+    "target": "death_24m",
+    "problem_type": "binary",
+    "group_column": "acquisition_block",
+    "enabled": true,
+    "redistributable": false,
+    "license": "Metabolomics Workbench study terms",
+    "description": "Baseline serum metabolite measurements from both treatment arms of CheckMate 025 predict death within 24 months. Five filename-derived acquisition blocks measure technical shift.",
+    "notes": "Excludes 21 early censored patients. Uses deposited log10 peak areas and upstream pooled QC. Order is a proxy. Treatment and medication effects can confound prognosis.",
+    "download_files": {
+      "ST001237.json": {
+        "url": "https://www.metabolomicsworkbench.org/rest/study/analysis_id/AN002055/mwtab/json",
+        "checksum": "65fc6a605c09572f37ba287a291674a2e74cab2242b821c349785fde291dd55b",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "Clinical-GAinS-SRS1",
+    "display_name": "GAinS day-one sepsis endotype",
+    "source": "clinical",
+    "fetch_id": "gains",
+    "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD039875",
+    "citation": "Mi et al., Science Translational Medicine (2024). PRIDE PXD039875.",
+    "data_type": "Mass Spectrometry",
+    "clinical": true,
+    "target": "srs1",
+    "problem_type": "binary",
+    "group_column": "plate_block",
+    "enabled": true,
+    "redistributable": false,
+    "license": "CC0 1.0",
+    "description": "Day-one plasma DDA-PASEF protein intensities predict the transcriptomic SRS1 sepsis endotype versus other endotypes. Five acquisition plate blocks test technical generalization.",
+    "notes": "Molecular endotype only. Removes 22 contamination-associated proteins before log2 median centering. Upstream IonQuant match-between-runs crosses plate boundaries. Training-only missingness filter.",
+    "download_files": {
+      "minimal_clinical_dataset_key.csv": {
+        "url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2024/06/PXD039875/minimal_clinical_dataset_key.csv",
+        "checksum": "9f71c7993fe71076b398ff220afe45bba6a08f5c930d28b8627e5af34f3d4aa1",
+        "algorithm": "sha256"
+      },
+      "razor_intensities_tsv-26-32.zip": {
+        "url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2024/06/PXD039875/razor_intensities_tsv-26-32.zip",
+        "checksum": "116739aeac8c844ca29f0504821e8aa06c8175bdb3df8f72fb07bb5e98b38969",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "Clinical-NHANES-HbA1c",
+    "display_name": "NHANES withheld HbA1c",
+    "source": "clinical",
+    "fetch_id": "nhanes",
+    "source_url": "https://wwwn.cdc.gov/nchs/nhanes/continuousnhanes/default.aspx",
+    "citation": "CDC National Center for Health Statistics, NHANES 2009–2018 public-use files.",
+    "data_type": "Misc",
+    "clinical": true,
+    "target": "log_hba1c",
+    "problem_type": "regression",
+    "group_column": "cycle",
+    "enabled": true,
+    "redistributable": false,
+    "license": "NCHS public-use data agreement",
+    "description": "Non-glycemic laboratory tests, examination findings and demographic variables estimate log HbA1c among fasting adults. Five survey cycles capture population differences and laboratory drift.",
+    "notes": "Cross-sectional, unweighted. Fasting 8.5 to under 24 hours with positive subsample weight. Withholds glucose, insulin, calculated osmolality and survey design fields. Each cycle is held out once.",
+    "download_files": {
+      "BIOPRO_F.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2009/DataFiles/BIOPRO_F.xpt",
+        "checksum": "d138350f6a9318bb6a411b67f511e8eded677baa6ca8f4cad70dd86a0f0f428a",
+        "algorithm": "sha256"
+      },
+      "BIOPRO_G.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/BIOPRO_G.xpt",
+        "checksum": "8c3a0b1bea79ff79c5600ad6a76c4206a7d689479f94ae81da6360058eda5d05",
+        "algorithm": "sha256"
+      },
+      "BIOPRO_H.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/BIOPRO_H.xpt",
+        "checksum": "b114fde7fc46933e6b4e3f620b8e7b61ea5b46f82121c0dc05a7b8c1fbdd0548",
+        "algorithm": "sha256"
+      },
+      "BIOPRO_I.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/BIOPRO_I.xpt",
+        "checksum": "1c6dd63f97db81f50891a0327c2b0f90d889c991518fea5ac2113cbf8e1a94ac",
+        "algorithm": "sha256"
+      },
+      "BIOPRO_J.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BIOPRO_J.xpt",
+        "checksum": "5bcd5722c1892883b96a9d7fed0befadabacae313f800fadc0133cd5dd00c4c6",
+        "algorithm": "sha256"
+      },
+      "BMX_F.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2009/DataFiles/BMX_F.xpt",
+        "checksum": "1fa42e07764037674c3f56e1e76f990e10c32245897597de3d731c57b91d869a",
+        "algorithm": "sha256"
+      },
+      "BMX_G.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/BMX_G.xpt",
+        "checksum": "4814bfc3047ed400b9d43d285f8c3ea7c940ac6489404a9b699579715d158ec3",
+        "algorithm": "sha256"
+      },
+      "BMX_H.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/BMX_H.xpt",
+        "checksum": "fd5e9fc6e6aab0a4aee6e699f51497bbc9b62101f7f43aee924c473e38fd9442",
+        "algorithm": "sha256"
+      },
+      "BMX_I.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/BMX_I.xpt",
+        "checksum": "d31da84e14212b4e58e8340598a5b8e2144fac83333563e966eb1b332e4141d6",
+        "algorithm": "sha256"
+      },
+      "BMX_J.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BMX_J.xpt",
+        "checksum": "8d675e42d8826ac98714b2c3dd4c5138a5e353fb4424f7eff5e6db4a01ce838a",
+        "algorithm": "sha256"
+      },
+      "BPX_F.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2009/DataFiles/BPX_F.xpt",
+        "checksum": "d09af545c732e5fb72c437e870823ec5d9efaed1ef3522210dcc1d8f47b9be57",
+        "algorithm": "sha256"
+      },
+      "BPX_G.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/BPX_G.xpt",
+        "checksum": "1dd66110f41465d601cd54f1e3c6010baafb9375f09fbcaa3aef2536876146fd",
+        "algorithm": "sha256"
+      },
+      "BPX_H.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/BPX_H.xpt",
+        "checksum": "b6641efc30ac9b9de328dfbf4110d0d120439aadca2c2bc89f2e77310d1a0c8e",
+        "algorithm": "sha256"
+      },
+      "BPX_I.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/BPX_I.xpt",
+        "checksum": "45d5c9fa101ccc6da82241bd45c99611595e699665eed2cfed232e9070b52cc1",
+        "algorithm": "sha256"
+      },
+      "BPX_J.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPX_J.xpt",
+        "checksum": "f98f1d9a4c18173e715c749b4294f6f1525140d5ad5751316bb17cc038fb3423",
+        "algorithm": "sha256"
+      },
+      "CBC_F.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2009/DataFiles/CBC_F.xpt",
+        "checksum": "47e7f693c7899a2d487502ec4a23accadf73001292dc566e8832364e48edd5f7",
+        "algorithm": "sha256"
+      },
+      "CBC_G.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/CBC_G.xpt",
+        "checksum": "f5fd08c8f7564d73429579620f3dab4aec48cfdb0a908e450c0ea849d80589c0",
+        "algorithm": "sha256"
+      },
+      "CBC_H.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/CBC_H.xpt",
+        "checksum": "08f6fca4aacebacafb2b311c2edfc6897ad92f2c8f8dab14e18bf41acdc4ddee",
+        "algorithm": "sha256"
+      },
+      "CBC_I.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/CBC_I.xpt",
+        "checksum": "d2605788819fb3507d1a002379d69eba1ed6d3edc2b5413a947f2c2481b21278",
+        "algorithm": "sha256"
+      },
+      "CBC_J.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/CBC_J.xpt",
+        "checksum": "00f964098dc91272e415344554cbf1b627ecaeb2eda201518527446a7d81e742",
+        "algorithm": "sha256"
+      },
+      "DEMO_F.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2009/DataFiles/DEMO_F.xpt",
+        "checksum": "78c4d4a6e5eafa9da3bbb24a90d140fef5d8c0cda932a7ff8ee609288d4fae07",
+        "algorithm": "sha256"
+      },
+      "DEMO_G.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/DEMO_G.xpt",
+        "checksum": "eaf0525d1952626885af3e935415a1f66ad62c18698080e7354789c125af252d",
+        "algorithm": "sha256"
+      },
+      "DEMO_H.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/DEMO_H.xpt",
+        "checksum": "f8f0cbb3085a323d4cde22349b164878fea1e64dbc404e65b5815c7816b547d7",
+        "algorithm": "sha256"
+      },
+      "DEMO_I.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DEMO_I.xpt",
+        "checksum": "c9297c6c37ae8f78f29be9568fa2a03cf3b112616a39afee04030fc775a66a0d",
+        "algorithm": "sha256"
+      },
+      "DEMO_J.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.xpt",
+        "checksum": "c0b46e0345ea19404928656277c8b0d10b0cca348a9b2fe4fc3c67e8b7ee73ec",
+        "algorithm": "sha256"
+      },
+      "FASTQX_I.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/FASTQX_I.xpt",
+        "checksum": "a586c7d9ece227112398e7e4c89c9fda9c158b9f213f0731f1a106e5acc0a265",
+        "algorithm": "sha256"
+      },
+      "FASTQX_J.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/FASTQX_J.xpt",
+        "checksum": "f28e3f41ab423e712c7a70c1952a1a257096b153765840f4f10929c0721e44c1",
+        "algorithm": "sha256"
+      },
+      "GHB_F.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2009/DataFiles/GHB_F.xpt",
+        "checksum": "98505d8aa707bd06b8b1d488d1ecdf13388bffea6ec1b89929726e7d2b32703b",
+        "algorithm": "sha256"
+      },
+      "GHB_G.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/GHB_G.xpt",
+        "checksum": "8ff7cc95461fdfd47d2c9640b944a2bcd45926a3c0e64c98a09a4cef6c0f88d7",
+        "algorithm": "sha256"
+      },
+      "GHB_H.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/GHB_H.xpt",
+        "checksum": "0695894ad55ac96f315a8415401977b0856c402d16762115b534bcd5dfeae89e",
+        "algorithm": "sha256"
+      },
+      "GHB_I.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/GHB_I.xpt",
+        "checksum": "e4bc626cd12f6057c7806aef4f85874c9bf1407a7480d6621a4af142260addd2",
+        "algorithm": "sha256"
+      },
+      "GHB_J.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/GHB_J.xpt",
+        "checksum": "35f07094573a0061a03ed609a5a363b34eb1b1c7065d1623b43d72e132a8a654",
+        "algorithm": "sha256"
+      },
+      "GLU_F.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2009/DataFiles/GLU_F.xpt",
+        "checksum": "5d9ceb7c8311f0d1eea90f93aecc30615a462cf95c4c52046336a350fcd4f5c1",
+        "algorithm": "sha256"
+      },
+      "GLU_G.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/GLU_G.xpt",
+        "checksum": "e9c3816dbdfc21cd53a23d63c3610d2550662ee41a21df0a5b72c4a16cd1a8fd",
+        "algorithm": "sha256"
+      },
+      "GLU_H.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/GLU_H.xpt",
+        "checksum": "8aa3a41a8135eea6ad761bf7711ec18b29698d76aca3ae8fe487ef89ec9631da",
+        "algorithm": "sha256"
+      },
+      "GLU_I.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/GLU_I.xpt",
+        "checksum": "3a52f14346060819c79faa8d646c1dfc33d5a85c1df13d23e10aa4fff0d1bb87",
+        "algorithm": "sha256"
+      },
+      "GLU_J.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/GLU_J.xpt",
+        "checksum": "5b38897d0d7bfbc69dd9ca74ffdaf2f6a9bed5a91d4a7bf46e07f1332cc3379e",
+        "algorithm": "sha256"
+      },
+      "HDL_F.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2009/DataFiles/HDL_F.xpt",
+        "checksum": "d813b41ddf57bfd791a354463b5d90e9276ed3c2464b7f68bef4d007719c7a50",
+        "algorithm": "sha256"
+      },
+      "HDL_G.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/HDL_G.xpt",
+        "checksum": "ffc060d394cc487f3206462fdfc77648bdbdd6e279bfc5dd8e9cbba3ccdcac4f",
+        "algorithm": "sha256"
+      },
+      "HDL_H.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/HDL_H.xpt",
+        "checksum": "d5aef1b9e9869d8124f7b2f81da38328827d06ea80d2f630f815a0ecd0c58a66",
+        "algorithm": "sha256"
+      },
+      "HDL_I.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/HDL_I.xpt",
+        "checksum": "c967ff1ba25e2f8c7611e078c68ede2e1287823c10f109e3a0b8590532e56747",
+        "algorithm": "sha256"
+      },
+      "HDL_J.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/HDL_J.xpt",
+        "checksum": "9f4eb41b89f0c9f3d6262f873e671eeb2f2eb40581a8426b2a3c8fd4fc19439e",
+        "algorithm": "sha256"
+      },
+      "INS_H.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/INS_H.xpt",
+        "checksum": "aa337fde2e12582ead0b171c49a88d6d30368357b496fa69dcdb3507cae29f4f",
+        "algorithm": "sha256"
+      },
+      "INS_I.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/INS_I.xpt",
+        "checksum": "36da977189fca1513e49e2d1db542e2e498e4757f7d1cc96f255431b1a78363f",
+        "algorithm": "sha256"
+      },
+      "INS_J.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/INS_J.xpt",
+        "checksum": "a5a65ba96778f9a1548818fd65418153395c00c7c3655702d46040ea59d7e97f",
+        "algorithm": "sha256"
+      },
+      "TCHOL_F.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2009/DataFiles/TCHOL_F.xpt",
+        "checksum": "87a237c6bcf8fe623db0ace18c5629bc6e8fddd98d4202a5a2d449958d13c4db",
+        "algorithm": "sha256"
+      },
+      "TCHOL_G.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/TCHOL_G.xpt",
+        "checksum": "08682d7bcee71c1a5c5d977ebfe5f55eda43354a4ff76b07c3fbb487075e0731",
+        "algorithm": "sha256"
+      },
+      "TCHOL_H.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/TCHOL_H.xpt",
+        "checksum": "0867a9d340dc84eec8dc1f08672e7ffd0a364b57a92533973c460acb4f52d643",
+        "algorithm": "sha256"
+      },
+      "TCHOL_I.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/TCHOL_I.xpt",
+        "checksum": "e7f51cf7c002db01d023278922d89d72318c679967e72ff259ba532b2d72e54d",
+        "algorithm": "sha256"
+      },
+      "TCHOL_J.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/TCHOL_J.xpt",
+        "checksum": "0291a6a4f6d82dac8392c8c992b519946824dfeda01647935520cf506ed9f4ab",
+        "algorithm": "sha256"
+      },
+      "TRIGLY_F.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2009/DataFiles/TRIGLY_F.xpt",
+        "checksum": "093c704154eb1a0e37c02a4e29c3584b3b7e1725153473c36320de8c51f7fc93",
+        "algorithm": "sha256"
+      },
+      "TRIGLY_G.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/TRIGLY_G.xpt",
+        "checksum": "4b7f9c73f5169f8bb582823d00a8e488d6985ea9d8784f85ee63ff60179589a0",
+        "algorithm": "sha256"
+      },
+      "TRIGLY_H.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/TRIGLY_H.xpt",
+        "checksum": "ebf6138309a51068d8d67e79e4935296d125dfbda6c562b4538bfc6f43095eca",
+        "algorithm": "sha256"
+      },
+      "TRIGLY_I.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/TRIGLY_I.xpt",
+        "checksum": "dd5a24f7b3bff19f899db38b766445bc4217b6ec6d1bd1accf7065a037e8a59d",
+        "algorithm": "sha256"
+      },
+      "TRIGLY_J.xpt": {
+        "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/TRIGLY_J.xpt",
+        "checksum": "3995696f9686ad84aeb008c655639387adb45df5b6bee953acde6f474fe06ffc",
+        "algorithm": "sha256"
+      }
+    }
   }
 ]

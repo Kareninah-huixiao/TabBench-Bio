@@ -30,7 +30,11 @@ def test_grid_elo_uses_fold_wins_while_surfaces_use_means(tmp_path, monkeypatch)
     frame.to_csv(tmp_path / "data" / "feature_grid_metrics.csv", index=False)
     monkeypatch.setattr(site, "is_bio_dataset", lambda _: True)
     monkeypatch.setattr(
-        site, "get_spec", lambda name: SimpleNamespace(data_type=name.title(), source="local")
+        site,
+        "get_spec",
+        lambda name: SimpleNamespace(
+            modalities=("Synthetic", "Clinical") if name == "synthetic" else ("Other",)
+        ),
     )
     monkeypatch.setattr(site, "_dataset_display", lambda value: value)
 
@@ -40,6 +44,9 @@ def test_grid_elo_uses_fold_wins_while_surfaces_use_means(tmp_path, monkeypatch)
         actual = {row["model_id"]: row["Elo"] for row in grid["elo"][f"f1_macro|2000|100|{domain}"]}
         assert actual == expected
         assert actual["LR"] > actual["RF"] == 1000
+    assert grid["elo"]["f1_macro|2000|100|Clinical"] == grid["elo"]["f1_macro|2000|100|Synthetic"]
+    assert {row["n_targets"] for row in grid["elo"]["f1_macro|2000|100|Clinical"]} == {1}
+    assert {row["n_targets"] for row in grid["elo"]["f1_macro|2000|100|all"]} == {2}
     surface = grid["surface"]["synthetic"]["f1_macro"]
     assert surface["LR"]["z"][0][0] == pytest.approx(0.406)
     assert surface["RF"]["z"][0][0] == pytest.approx(0.6)

@@ -5,6 +5,49 @@ import pandas as pd
 from tabbench_bio import dashboard as build_site
 
 
+def test_clinical_scores_count_once_overall_and_once_per_membership():
+    datasets = [
+        {"dataset_id": "a", "modality": "Other", "modalities": ["Other", "Clinical"]},
+        {"dataset_id": "b", "modality": "Other"},
+    ]
+    cell = "cap_10000_n100"
+    scores = pd.DataFrame(
+        {
+            "dataset": ["a", "b"],
+            "cell": cell,
+            "model": "RF",
+            "key": ["a_0", "b_0"],
+            "seed": 0,
+            "imputed": False,
+            "f1_macro": [0.2, 0.8],
+        }
+    )
+    run_stats = scores.assign(status="pass", train_time_s=[2.0, 4.0], inference_time_s=0.1)
+    costs = build_site.build_cost_grid(
+        {"RF": {}}, datasets, [cell], ["all", "Other", "Clinical"], ["f1_macro"], scores, run_stats
+    )
+    assert {row["domain"]: row["f1_macro"] for row in costs} == {
+        "all": 0.5,
+        "Other": 0.5,
+        "Clinical": 0.2,
+    }
+    coverage = build_site.build_model_card_coverage(datasets, [cell], scores)
+    assert {row["domain"]: row["successful_fits"] for row in coverage} == {
+        "Other": 2,
+        "Clinical": 1,
+    }
+    clf = pd.concat([scores, scores.assign(model="LR", f1_macro=[0.6, 0.4])])
+    domains, _, rows, _ = build_site.build_domain_elo(
+        [], {"RF": {}, "LR": {}}, datasets, [cell], 10, clf=clf, reg=clf.iloc[:0]
+    )
+    assert set(domains) == {"all", "Other", "Clinical"}
+    assert {row["domain"]: row["n_targets"] for row in rows} == {
+        "all": 2,
+        "Other": 2,
+        "Clinical": 1,
+    }
+
+
 def test_dataset_explorer_exports_each_cell_and_preserves_metric_means(tmp_path):
     classification = pd.DataFrame(
         [

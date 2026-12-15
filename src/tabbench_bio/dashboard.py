@@ -16,7 +16,12 @@ import pandas as pd
 from threadpoolctl import threadpool_limits
 from tqdm.auto import tqdm
 
-from tabbench_bio.dashboard_data import dataset_metadata, progress_summary, read_inputs
+from tabbench_bio.dashboard_data import (
+    dataset_metadata,
+    modality_memberships,
+    progress_summary,
+    read_inputs,
+)
 from tabbench_bio.elo import DEFAULT_N_BOOT, compute_elo, fold_scores
 from tabbench_bio.external_results import (
     clear_external_comparison,
@@ -229,6 +234,8 @@ def write_dashboard_payload(path: Path, dashboard: dict) -> None:
         ),
         "model_files": {},
     }
+    if any(row.get("clinical") for row in payload["failure_summary"]):
+        model_pages["failure_domains"].append("Clinical")
     by_model = {
         model: {"domain_elo": [], "model_card_coverage": [], "failure_summary": []}
         for model in payload["models"]
@@ -625,11 +632,11 @@ def build_domain_elo(
     reg: pd.DataFrame,
 ) -> tuple[list[str], list[str], list[dict[str, object]], dict[str, object]]:
     assert workers > 0
-    domain_of = {str(row["dataset_id"]): str(row["modality"]) for row in datasets}
+    domain_of = modality_memberships(datasets)
     metric_datasets = set(clf["dataset"].astype(str)) | set(reg["dataset"].astype(str))
     missing = sorted(metric_datasets - set(domain_of))
     assert not missing, f"Metric datasets have no registered modality: {missing}"
-    domains = sorted({domain_of[dataset] for dataset in metric_datasets})
+    domains = sorted({domain for dataset in metric_datasets for domain in domain_of[dataset]})
 
     metrics = list(ELO_METRICS) if not clf.empty else ["f1_macro"]
     rows = []
@@ -643,7 +650,7 @@ def build_domain_elo(
                 domain_datasets = (
                     metric_datasets
                     if domain == "all"
-                    else {dataset for dataset in metric_datasets if domain_of[dataset] == domain}
+                    else {dataset for dataset in metric_datasets if domain in domain_of[dataset]}
                 )
                 table = fold_scores(
                     clf_cell[clf_cell["dataset"].isin(domain_datasets)],
@@ -774,10 +781,11 @@ def build_model_card_coverage(
     complete_cells: list[str],
     scores: pd.DataFrame,
 ) -> list[dict[str, object]]:
-    domain_of = {str(row["dataset_id"]): str(row["modality"]) for row in datasets}
+    domain_of = modality_memberships(datasets)
     scores = scores[scores["cell"].isin(complete_cells)].copy()
     scores["domain"] = scores["dataset"].astype(str).map(domain_of)
     assert scores["domain"].notna().all(), "Model-card datasets lack modality metadata"
+    scores = scores.explode("domain")
     assert scores["imputed"].dtype == bool, scores["imputed"].dtype
 
     rows = []
@@ -812,7 +820,7 @@ def build_cost_grid(
     run_stats: pd.DataFrame,
     adaptive: bool = False,
 ) -> list[dict[str, object]]:
-    domain_of = {str(row["dataset_id"]): str(row["modality"]) for row in datasets}
+    domain_of = modality_memberships(datasets)
     if scores.empty:
         return []
     scores = scores[scores["cell"].isin(complete_cells)].copy()
@@ -839,7 +847,9 @@ def build_cost_grid(
     for cell in complete_cells:
         cell_rows = merged[merged["cell"] == cell]
         for domain in domains:
-            selected = cell_rows if domain == "all" else cell_rows[cell_rows["domain"] == domain]
+            selected = cell_rows
+            if domain != "all":
+                selected = cell_rows.loc[cell_rows["domain"].map(lambda tags: domain in tags)]
             if selected.empty:
                 continue
             aggregated = selected.groupby("model", sort=True).agg(
@@ -929,6 +939,8 @@ def build_view(
     frames, models, datasets, cells, reference_cell, run_stats, n_boot, workers, reuse, adaptive
 ):
     clf, reg = frames["classification"], frames["regression"]
+    scored = [frame for frame in (clf, reg) if not frame.empty]
+    pooled = pd.concat(scored, ignore_index=True) if scored else clf
     domains, metrics, domain_elo, cache = build_domain_elo(
         [],
         models,
@@ -973,7 +985,7 @@ def build_view(
         "elo_metrics": metrics,
         "domain_elo": domain_elo,
         "domain_elo_cache": cache,
-        "model_card_coverage": build_model_card_coverage(datasets, cells, clf),
+        "model_card_coverage": build_model_card_coverage(datasets, cells, pooled),
         "cost_grid": build_cost_grid(
             models, datasets, cells, domains, metrics, clf, run_stats, adaptive
         ),
@@ -986,9 +998,7 @@ def build_view(
             cells,
             domains,
             [],
-            pd.concat([frame for frame in (clf, reg) if not frame.empty], ignore_index=True)
-            if not clf.empty or not reg.empty
-            else clf,
+            pooled,
             run_stats,
             adaptive,
         ),
@@ -1121,15 +1131,22 @@ def build_website(
         "progress": progress,
         "failure_summary": (
             status.assign(
+                clinical=status["dataset"].isin(
+                    [
+                        name
+                        for name, tags in modality_memberships(datasets).items()
+                        if "Clinical" in tags
+                    ]
+                ),
                 modality=status["dataset"].map(
                     {row["dataset_id"]: row["modality"] for row in datasets}
-                )
+                ),
             )
-            .groupby(["model", "cell", "modality", "status"])
+            .groupby(["model", "cell", "modality", "clinical", "status"])
             .size()
             .unstack(fill_value=0)
             .reindex(columns=["pass", "fail", "skip"], fill_value=0)
-            .rename_axis(["model_id", "cell", "modality"])
+            .rename_axis(["model_id", "cell", "modality", "clinical"])
             .reset_index()
             .to_dict("records")
         ),

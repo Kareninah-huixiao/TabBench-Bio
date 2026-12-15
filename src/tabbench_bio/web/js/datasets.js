@@ -1,12 +1,17 @@
 "use strict";
 
-const SOURCE_LABELS = {openml: "OpenML", geo: "GEO", geo_matrix: "GEO", tcga: "TCGA", mgnify: "MGnify", tdc: "TDC", chembl: "ChEMBL", gp: "Genomic prediction", local: "Local", fusionai: "FusionAI", metagenomics: "MetaML", moleculenet: "MoleculeNet", metabolomics: "Metabolomics"};
+const SOURCE_LABELS = {openml: "OpenML", geo: "GEO", geo_matrix: "GEO", tcga: "TCGA", mgnify: "MGnify", tdc: "TDC", chembl: "ChEMBL", gp: "Genomic prediction", local: "Local", fusionai: "FusionAI", metagenomics: "MetaML", moleculenet: "MoleculeNet", metabolomics: "Metabolomics", clinical: "Clinical"};
 const DATASET_FILTERS = ["modality", "task", "source"];
 const MODEL_LINE_COLORS = ["#a11e3b", "#168c85", "#b58928", "#8277cc", "#3682b9", "#ce7454", "#71974e", "#c666a3"];
 let ACTIVE_DATASET = null;
 let DATASET_SCORES = [];
 
 function sourceLabel(source) { return SOURCE_LABELS[source] || source; }
+function datasetModalities(row) { return row.modalities || [row.modality]; }
+function filterValues(row, key) {
+  if (key === "modality") return datasetModalities(row);
+  return [key === "source" ? sourceLabel(row.source) : row[key]];
+}
 function datasetLink(datasetId) {
   const params = new URLSearchParams(window.location.search);
   params.delete("id");
@@ -18,8 +23,8 @@ function filteredDatasetRows() {
   const sort = byId("dataset-sort").value;
   const field = sort === "name-desc" ? "display_name" : sort;
   return DATA.datasets.filter(row =>
-    [row.display_name, row.dataset_id, row.target, row.modality, row.task, sourceLabel(row.source)].join(" ").toLowerCase().includes(query)
-    && DATASET_FILTERS.every(key => !byId(`dataset-${key}`).value || (key === "source" ? sourceLabel(row.source) : row[key]) === byId(`dataset-${key}`).value)
+    [row.display_name, row.dataset_id, row.target, ...datasetModalities(row), row.task, sourceLabel(row.source)].join(" ").toLowerCase().includes(query)
+    && DATASET_FILTERS.every(key => !byId(`dataset-${key}`).value || filterValues(row, key).includes(byId(`dataset-${key}`).value))
   ).sort((a, b) => {
     const left = field === "source" ? sourceLabel(a.source) : a[field];
     const right = field === "source" ? sourceLabel(b.source) : b[field];
@@ -38,7 +43,7 @@ function renderDatasetRegistry() {
   byId("dataset-result-count").textContent = `${rows.length} of ${DATA.datasets.length} datasets`;
   byId("dataset-table").innerHTML = rows.length ? rows.map(row => `<tr>
     <td><a class="dataset-name dataset-link" href="${escapeHtml(datasetLink(row.dataset_id))}">${escapeHtml(row.display_name)}</a><span class="dataset-id">${escapeHtml(row.dataset_id)}</span></td>
-    <td>${escapeHtml(row.modality)}</td><td>${escapeHtml(row.target)}</td><td>${escapeHtml(row.task)}</td>
+    <td>${escapeHtml(datasetModalities(row).join(" · "))}</td><td>${escapeHtml(row.target)}</td><td>${escapeHtml(row.task)}</td>
     <td>${row.source_url ? `<a class="source-link" href="${escapeHtml(row.source_url)}" target="_blank" rel="noreferrer">${escapeHtml(sourceLabel(row.source))} ↗</a>` : escapeHtml(sourceLabel(row.source))}</td>
     <td><a class="dataset-open" href="${escapeHtml(datasetLink(row.dataset_id))}" aria-label="Explore ${escapeHtml(row.display_name)}">Explore →</a></td>
   </tr>`).join("") : '<tr><td colspan="6" class="dataset-empty">No datasets match these filters. Clear filters to see the full registry.</td></tr>';
@@ -48,7 +53,7 @@ function initializeDatasetExplorer() {
   const params = new URLSearchParams(location.search);
   byId("dataset-search").value = params.get("q") || "";
   DATASET_FILTERS.forEach(key => {
-    const values = [...new Set(DATA.datasets.map(row => key === "source" ? sourceLabel(row.source) : row[key]))].sort();
+    const values = [...new Set(DATA.datasets.flatMap(row => filterValues(row, key)))].sort();
     setOptions(byId(`dataset-${key}`), ["", ...values], params.get(key) || "", value => value || "All");
     byId(`dataset-${key}`).addEventListener("change", renderDatasetRegistry);
   });
@@ -136,7 +141,7 @@ async function initializeDatasetDetail() {
   byId("dataset-back").href = `${siteUrl("datasets/")}${back.size ? `?${back}` : ""}`;
   byId("detail-title").textContent = ACTIVE_DATASET.display_name;
   byId("detail-id").textContent = ACTIVE_DATASET.dataset_id;
-  byId("detail-modality").textContent = ACTIVE_DATASET.modality;
+  byId("detail-modality").textContent = datasetModalities(ACTIVE_DATASET).join(" · ");
   const taskLabels = {binary: "Binary classification", multiclass: "Multiclass classification"};
   byId("detail-task").textContent = taskLabels[ACTIVE_DATASET.problem_type] ?? ACTIVE_DATASET.task;
   byId("detail-license").textContent = `Licence: ${ACTIVE_DATASET.license || "Not specified"}`;
