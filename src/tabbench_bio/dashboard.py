@@ -191,7 +191,8 @@ def write_dashboard_payload(path: Path, dashboard: dict) -> None:
 
     home = {key: payload[key] for key in ("meta", "progress", "models", "analysis_view_files")}
     home["datasets"] = [
-        {key: row[key] for key in ("task", "modality")} for row in payload["datasets"]
+        {key: row[key] for key in ("task", "problem_type", "modality")}
+        for row in payload["datasets"]
     ]
     home["cv_folds"] = max(
         (model["folds"] for row in payload["datasets"] for model in row["performance"]["models"]),

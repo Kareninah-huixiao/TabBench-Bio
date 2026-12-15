@@ -1431,24 +1431,38 @@ function renderRank() {
 
 function renderComposition() {
   const mobile = isMobileViewport();
-  const tasks = [...new Set(DATA.datasets.map((dataset) => dataset.task))].sort();
+  // Custom datasets and older home payloads may only specify the broad task.
+  const taskType = dataset => dataset.problem_type || dataset.task.toLowerCase();
+  const tasks = [
+    ["binary", "Binary classification", "--accent"],
+    ["multiclass", "Multiclass classification", "--amber"],
+    ["classification", "Classification", "--muted"],
+    ["regression", "Regression", "--violet"],
+  ];
   const modalities = [...new Set(DATA.datasets.map((dataset) => dataset.modality))]
     .sort((a, b) => {
       const count = (modality) => DATA.datasets.filter((dataset) => dataset.modality === modality).length;
       return count(a) - count(b) || a.localeCompare(b);
     });
-  const colors = [css("--accent"), css("--violet"), css("--amber")];
-  const traces = tasks.map((task, index) => ({
-    type: "bar",
-    orientation: "h",
-    name: task,
-    y: modalities,
-    x: modalities.map((modality) => DATA.datasets.filter(
-      (dataset) => dataset.modality === modality && dataset.task === task
-    ).length),
-    marker: { color: colors[index % colors.length] },
-    hovertemplate: `<b>%{y}</b><br>${escapeHtml(task)}: %{x} datasets<extra></extra>`,
-  }));
+  const traces = [];
+  for (const [type, label, color] of tasks) {
+    const rows = DATA.datasets.filter(dataset => taskType(dataset) === type);
+    if (!rows.length) continue;
+    const counts = modalities.map(modality => rows.filter(row => row.modality === modality).length);
+    traces.push({
+      type: "bar",
+      orientation: "h",
+      name: `${label} (${rows.length})`,
+      y: modalities,
+      x: counts,
+      text: counts.map(count => count ? String(count) : ""),
+      textposition: "inside",
+      insidetextanchor: "middle",
+      insidetextfont: { color: css("--surface"), size: 13 },
+      marker: { color: css(color) },
+      hovertemplate: `<b>%{y}</b><br>${label}: %{x}<extra></extra>`,
+    });
+  }
   const layout = baseLayout({
     height: mobile ? 520 : 460,
     margin: { l: mobile ? 105 : 125, r: mobile ? 16 : 25, t: 18, b: mobile ? 100 : 62 },
@@ -1456,7 +1470,7 @@ function renderComposition() {
     bargap: 0.3,
     xaxis: axes({ title: "Datasets", dtick: 2 }),
     yaxis: axes({ showgrid: false, tickmode: "array", tickvals: modalities, ticktext: modalities.map(modality => `<a style="color: ${css("--ink")}" href="${siteUrl("datasets/")}?modality=${encodeURIComponent(modality)}">${escapeHtml(modality)}</a>`) }),
-    legend: { orientation: "h", x: 0, y: mobile ? -0.24 : -0.2, font: { size: 11, color: css("--muted") } },
+    legend: { orientation: "h", traceorder: "normal", x: 0, y: -0.2, font: { size: 12, color: css("--muted") } },
   });
   const chart = byId("composition-chart");
   Plotly.react(chart, traces, layout, PLOT_CONFIG).then(() => {

@@ -173,7 +173,10 @@ def dataset_page(
         ("detail-modality", dataset["modality"]),
         (
             "detail-task",
-            "Binary classification" if dataset.get("problem_type") == "binary" else dataset["task"],
+            {
+                "binary": "Binary classification",
+                "multiclass": "Multiclass classification",
+            }.get(dataset.get("problem_type"), dataset["task"]),
         ),
         ("detail-license", "Licence: " + (dataset.get("license") or "Not specified")),
         ("detail-id", identifier),

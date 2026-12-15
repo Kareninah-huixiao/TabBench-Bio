@@ -379,11 +379,11 @@
     "fetch_id": "MGYS00001056",
     "data_type": "Metagenomic Functional Profile",
     "target": "isolation source",
-    "problem_type": "binary",
+    "problem_type": "multiclass",
     "enabled": true,
     "license": "Public",
-    "notes": "MGnify IPR functional profile. Target metadata field 'isolation source', 2 classes. HDLSS (306x15268).",
-    "description": "Microbial functional profiles from Human Microbiome Project samples collected across several body sites in healthy adults. The benchmark uses MGnify InterPro abundances to predict the recorded isolation source of each sample."
+    "notes": "MGnify IPR functional profiles (306x15268). Three isolation sources across 288 sample accessions and 63 participant groups.",
+    "description": "The benchmark uses MGnify InterPro abundances from the Human Microbiome Project to predict whether a sample came from the oral cavity, gut or vagina."
   },
   {
     "bio_id": "MGYS00005379",
@@ -392,11 +392,11 @@
     "fetch_id": "MGYS00005379",
     "data_type": "Metagenomic Functional Profile",
     "target": "environment (material)",
-    "problem_type": "binary",
+    "problem_type": "multiclass",
     "enabled": true,
     "license": "Public",
-    "notes": "MGnify IPR functional profile. Target metadata field 'environment (material)', 2 classes. HDLSS (1450x14826).",
-    "description": "Microbial functional profiles from the Gene-Environment Interactions at the Skin Surface project. The benchmark uses MGnify InterPro abundances from assembled sequences to predict the recorded environmental material associated with each sample."
+    "notes": "MGnify IPR functional profiles (1450x14826). Three environmental material codes across 414 sample accessions and 17 participant groups.",
+    "description": "The benchmark uses MGnify InterPro abundances from the Gene-Environment Interactions at the Skin Surface project to predict the recorded environmental material code (ss, sw or cut)."
   },
   {
     "bio_id": "gut-cirrhosis",
@@ -773,7 +773,7 @@
     "enabled": true,
     "redistributable": true,
     "license": "CC BY 4.0",
-    "notes": "Primary ST001000 AN001880 C18-negative table: 121 PRISM participants (68 CD, 53 UC), 2121 metabolite features. Target 1=CD, 0=UC. Participant IDs and diagnosis fields excluded from X; log1p only, with source NA retained for training-fitted missingness handling. External 43-person UMCGIBD cohort excluded from benchmark CV. Manual small-cohort inclusion below the separate quality helper's 150-row default. Within-PRISM batch/plate metadata remain unavailable.",
+    "notes": "Primary ST001000 AN001880 C18-negative table: 121 PRISM participants (68 CD, 53 UC), 2121 metabolite features. Target 1=CD, 0=UC. Participant IDs and diagnosis fields excluded from X; log1p only, with source NA retained for training-fitted missingness handling. External 43-person UMCGIBD cohort excluded from benchmark CV. Within-PRISM batch/plate metadata remain unavailable.",
     "description": "Untargeted stool metabolomics measurements from the PRISM inflammatory bowel disease cohort, using the study's C18 negative-ion mass spectrometry data. The task is to distinguish Crohn's disease from ulcerative colitis using metabolite feature abundances."
   }
 ]

@@ -54,13 +54,15 @@ def test_registry_changes_invalidate_raw_and_split_cache(tmp_path, monkeypatch, 
     with pytest.raises(AssertionError, match="stale dataset cache"):
         adapter.load_bio_dataset("toy", cache_dir=str(tmp_path))
     assert loader.fetch.call_count == 1
+    loader.fetch.return_value = replace(raw, problem_type=changed.problem_type)
     refreshed = adapter.load_bio_dataset("toy", cache_dir=str(tmp_path), force_refetch=True)
     assert refreshed.metadata["spec_sha256"] == fingerprint.spec_fingerprint(changed)
     monkeypatch.setattr("tabbench_bio.benchmark.reload_bio_registry", lambda: None)
     monkeypatch.setitem(datasets.BIO_DATASETS, "toy", spec)
     first = TabBenchBio(["toy"], [], cache_dir=str(tmp_path))
     monkeypatch.setitem(datasets.BIO_DATASETS, "toy", changed)
-    second = TabBenchBio(["toy"], [], cache_dir=str(tmp_path))
+    names = (["toy"], []) if changed.is_classification else ([], ["toy"])
+    second = TabBenchBio(*names, cache_dir=str(tmp_path))
     assert first.cache_dir_processed == second.cache_dir_processed
     monkeypatch.setitem(datasets.BIO_DATASETS, "toy", spec)
     original_paths = first._get_cache_paths("toy_0")
@@ -72,6 +74,15 @@ def test_loader_version_invalidates_fingerprint(spec, monkeypatch):
     old = fingerprint.spec_fingerprint(spec)
     monkeypatch.setattr(fingerprint, "LOADER_CACHE_VERSION", fingerprint.LOADER_CACHE_VERSION + 1)
     assert fingerprint.spec_fingerprint(spec) != old
+
+
+@pytest.mark.parametrize(
+    "classification,regression",
+    [(["OpenML-46983"], []), ([], ["MGYS00001056"])],
+)
+def test_wrong_run_task_rejected_before_loading_data(tmp_path, classification, regression):
+    with pytest.raises(ValueError, match="registry declares"):
+        TabBenchBio(classification, regression, cache_dir=str(tmp_path))
 
 
 @pytest.mark.parametrize(

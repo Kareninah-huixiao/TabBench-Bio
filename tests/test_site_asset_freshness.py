@@ -382,6 +382,10 @@ def test_dashboard_schema_ratings_fallbacks_and_read_only(database, tmp_path, mo
         name: dashboard.unpack_tables(view) for name, view in parsed["analysis_views"].items()
     }
     home = json.loads((output / "data/home.json").read_text())
+    assert home["datasets"] == [
+        {key: row[key] for key in ("task", "problem_type", "modality")}
+        for row in parsed["datasets"]
+    ]
     assert set(home["analysis_views"]["strict"]) == {"reference"}
     charts = dashboard.unpack_tables(json.loads((output / home["strict_chart_file"]).read_text()))
     assert charts["domain_elo"] == parsed["analysis_views"]["strict"]["domain_elo"]

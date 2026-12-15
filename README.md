@@ -237,6 +237,11 @@ Keep the canonical website linked from the paper, repository and relevant projec
 
 ### Dataset cache consistency
 
+The loader checks the registry task against the returned dataset and its observed
+targets before caching and on raw cache reads. Binary tasks require two classes,
+multiclass tasks at least three, and regression tasks finite numeric values.
+Missing labels and unused categorical levels do not count as classes.
+
 Raw dataset caches record a SHA-256 fingerprint of data-affecting registry fields
 and the loader version. A mismatch, including an older cache without a fingerprint,
 stops loading. Review the registry change, then explicitly refresh that dataset with
@@ -252,7 +257,10 @@ paths include the individual dataset fingerprint, so filtered runs reuse full-ru
 
 Run `tabbench-bio doctor --cache-dir .cache` to check registered adapter files,
 environment profiles, skill licences/copies, and existing
-raw and processed dataset caches. Add `--site-dir website` to verify generated skill
+raw and processed dataset caches. Add `--results path/to/results.sqlite` to compare
+the registry with the stored task assignments and pooled targets from complete
+cross-validation runs. This check reads the database without modifying it.
+Add `--site-dir website` to verify generated skill
 assets. Add `--model RF` (repeatable) to test adapter importability in that model's
 installed environment; without it, only adapter file presence is checked. The
 command does not download data, fit models, or repair caches. Failures exit nonzero.

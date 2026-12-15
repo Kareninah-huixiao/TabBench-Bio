@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 
+import pandas as pd
 import pytest
 
 from tabbench_bio.bio import datasets as ds
@@ -60,6 +61,47 @@ def test_problem_type_filtering():
     assert "OpenML-1138" in ds.bio_dataset_names("binary")
     assert "GEO-GSE10893" in ds.bio_dataset_names("multiclass")
     assert "OpenML-1138" not in ds.bio_dataset_names("multiclass")
+
+
+@pytest.mark.parametrize(
+    "name,target,labels",
+    [
+        ("MGYS00001056", "isolation source", ["oral", "gut", "vaginal"]),
+        ("MGYS00005379", "environment (material)", ["ss", "sw", "cut"]),
+        ("MGYS00005380", "isolation source", ["oral", "gut"]),
+    ],
+)
+def test_mgnify_registry_matches_retained_labels(name, target, labels):
+    spec = load_specs()[name]
+    assert spec.target == target
+    assert spec.problem_type == ("binary" if len(labels) == 2 else "multiclass")
+    spec.validate_target(pd.Series(labels))
+
+
+@pytest.mark.parametrize(
+    "kind,values,issue",
+    [
+        ("binary", [0, 1, 2], "found 3"),
+        ("binary", [1, None], "found 1"),
+        ("multiclass", ["a", "b", None], "found 2"),
+        ("regression", ["1", "two"], "finite numeric"),
+        ("regression", [1, float("inf")], "finite numeric"),
+        ("regression", [None], "finite numeric"),
+    ],
+)
+def test_registry_rejects_inconsistent_targets(kind, values, issue):
+    spec = BioDatasetSpec("toy", "local", "x.csv", target="y", problem_type=kind)
+    with pytest.raises(ValueError, match=f"toy: {kind}.*{issue}"):
+        spec.validate_target(pd.Series(values))
+
+
+def test_target_check_counts_only_observed_labels_and_preserves_numeric_regression():
+    spec = BioDatasetSpec("toy", "local", "x.csv", target="y", problem_type="binary")
+    labels = pd.Series(pd.Categorical(["a", "b", None], categories=["a", "b", "unused"]))
+    spec.validate_target(labels)
+    with pytest.raises(ValueError, match="found 2"):
+        replace(spec, problem_type="multiclass").validate_target(labels)
+    replace(spec, problem_type="regression").validate_target(pd.Series([1, 2, 3, 3, None]))
 
 
 @pytest.mark.parametrize(

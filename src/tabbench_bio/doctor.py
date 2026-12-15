@@ -1,6 +1,7 @@
 """Read-only checks for an installed benchmark and its caches."""
 
 import importlib.util
+import io
 import json
 import math
 import os
@@ -8,15 +9,18 @@ import pickle
 import re
 import sqlite3
 import subprocess
-from collections import Counter
+import zlib
+from collections import Counter, defaultdict
 from contextlib import closing
 from itertools import product
 from pathlib import Path
 
+import pandas as pd
+
 from tabbench_bio.bio.cache import load_cached_raw
 from tabbench_bio.bio.datasets import load_specs
 from tabbench_bio.bio.fingerprint import spec_fingerprint, validate_cached_spec
-from tabbench_bio.io_utils import read_lf_bytes
+from tabbench_bio.io_utils import read_lf_bytes, read_result_blob
 from tabbench_bio.model_metadata import load_model_catalog
 from tabbench_bio.model_registry import MODEL_REGISTRY, canonical_model_key
 from tabbench_bio.model_run import model_python
@@ -74,7 +78,8 @@ def check_cache(cache_dir: Path) -> list[str]:
             raw = load_cached_raw(raw_root, path.stem)
             assert raw.bio_id in specs, f"{path}: dataset no longer registered"
             validate_cached_spec(raw, specs[raw.bio_id])
-        except (AssertionError, OSError, EOFError, pickle.UnpicklingError) as exc:
+            specs[raw.bio_id].validate_target(raw.y, reported_type=raw.problem_type)
+        except (AssertionError, ValueError, OSError, EOFError, pickle.UnpicklingError) as exc:
             problems.append(str(exc))
     for directory in sorted((cache_dir / "datasets_processed").glob("seed_*")):
         if not directory.is_dir():
@@ -128,6 +133,71 @@ def check_adapter(key: str) -> list[str]:
     return (
         [] if result.returncode == 0 else [f"{key}: adapter import failed\n{result.stderr.strip()}"]
     )
+
+
+def check_result_problem_types(path: Path) -> list[str]:
+    """Compare registry tasks with run configs and complete out-of-fold targets."""
+    specs = load_specs()
+    problems = set()
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as connection:
+        configs = {
+            cell: json.loads(config)
+            for cell, config in connection.execute("SELECT cell, config_json FROM cells")
+        }
+        for config in configs.values():
+            for task in ("classification", "regression"):
+                for name in config[f"datasets_{task}"]:
+                    spec = specs.get(name)
+                    if spec is None:
+                        continue
+                    try:
+                        spec.validate_task(task)
+                    except ValueError as exc:
+                        problems.add(str(exc))
+
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(attempts)")}
+        if "ground_truth_hash" not in columns:
+            return sorted(problems)
+
+        # A single holdout or incomplete shard can legitimately omit a class.
+        folds = defaultdict(dict)
+        for cell, key, seed, digest in connection.execute(
+            "SELECT DISTINCT cell, dataset, seed, ground_truth_hash FROM attempts "
+            "WHERE ground_truth_hash IS NOT NULL AND status='pass'"
+        ):
+            previous = folds[cell, key].setdefault(seed, digest)
+            if previous != digest:
+                problems.add(f"{cell}/{key}: conflicting recorded targets for fold {seed}")
+        checked = set()
+        for (cell, key), hashes in folds.items():
+            config = configs.get(cell)
+            spec = specs.get(key.removesuffix("_0"))
+            if (
+                not spec
+                or not config
+                or not config["cv_folds"]
+                or set(hashes) != set(get_seeds(config))
+            ):
+                continue
+            if spec.problem_type == "multiclass" and config.get("max_classes") == 2:
+                continue
+            identity = (key, frozenset(hashes.values()))
+            if identity in checked:
+                continue
+            checked.add(identity)
+            try:
+                targets = pd.concat(
+                    pd.read_csv(
+                        io.BytesIO(read_result_blob(connection, digest)),
+                        dtype=str,
+                        keep_default_na=False,
+                    )["target"]
+                    for digest in hashes.values()
+                )
+                spec.validate_target(targets)
+            except (AssertionError, KeyError, ValueError, zlib.error) as exc:
+                problems.add(f"{cell}/{key}: invalid recorded targets: {exc}")
+    return sorted(problems)
 
 
 def check_results(path: Path) -> list[str]:
@@ -353,6 +423,7 @@ def cmd_doctor(args) -> None:
     ]
     if args.results is not None:
         checks.append(("Result split coverage", check_results(args.results)))
+        checks.append(("Registry problem types", check_result_problem_types(args.results)))
         checks.append(("Result record completeness", check_result_records(args.results)))
         resource_problems, resource_stats = check_resource_metadata(
             args.results,

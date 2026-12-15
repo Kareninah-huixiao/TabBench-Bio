@@ -1,5 +1,6 @@
 import json
 import sqlite3
+import zlib
 from argparse import Namespace
 from dataclasses import replace
 from types import SimpleNamespace
@@ -12,6 +13,7 @@ from tabbench_bio.bio.cache import save_cached_raw
 from tabbench_bio.bio.datasets import BioDatasetSpec
 from tabbench_bio.bio.fingerprint import spec_fingerprint
 from tabbench_bio.bio.loaders.base import BioRawDataset
+from tabbench_bio.io_utils import RESULT_BLOB_ENCODING, result_blob_digest
 from tabbench_bio.model_registry import MODEL_REGISTRY
 
 
@@ -21,8 +23,8 @@ def test_doctor_reports_stale_raw_and_processed_caches_without_writing(tmp_path,
     fingerprint = spec_fingerprint(spec)
     raw = BioRawDataset(
         "toy",
-        pd.DataFrame({"x": [1]}),
-        pd.Series([0]),
+        pd.DataFrame({"x": [1, 2]}),
+        pd.Series([0, 1]),
         "binary",
         "",
         "",
@@ -62,6 +64,25 @@ def test_skill_copy_license_drift_is_reported(tmp_path):
     assert any(
         "Missing generated skill asset" in issue for issue in doctor.check_skill(tmp_path, site)
     )
+
+
+def test_doctor_checks_labels_even_when_raw_fingerprint_matches(tmp_path, monkeypatch):
+    spec = BioDatasetSpec("toy", "local", "x.csv", target="y", problem_type="binary")
+    monkeypatch.setattr(doctor, "load_specs", lambda: {"toy": spec})
+    raw = BioRawDataset(
+        "toy",
+        pd.DataFrame({"x": [1, 2, 3]}),
+        pd.Series(["a", "b", "c"]),
+        "binary",
+        "",
+        "",
+        "",
+        {"spec_sha256": spec_fingerprint(spec)},
+    )
+    saved = save_cached_raw(tmp_path / "bio", raw)
+    before = saved.read_bytes()
+    assert doctor.check_cache(tmp_path) == ["toy: binary requires 2 observed classes, found 3"]
+    assert saved.read_bytes() == before
 
 
 def test_missing_profile_and_adapter_are_reported(tmp_path, monkeypatch):
@@ -167,6 +188,41 @@ def test_result_presence_accepts_all_outcomes_and_keeps_cells_separate(result_da
     before = result_database.read_bytes()
     assert doctor.check_results(result_database) == []
     assert result_database.read_bytes() == before
+
+
+def test_registry_check_uses_complete_cv_targets_and_preserves_results(
+    result_database, monkeypatch
+):
+    spec = BioDatasetSpec("toy", "local", "x.csv", target="y", problem_type="multiclass")
+    monkeypatch.setattr(doctor, "load_specs", lambda: {"toy": spec})
+    with sqlite3.connect(result_database) as db:
+        db.execute("ALTER TABLE attempts ADD COLUMN ground_truth_hash TEXT")
+        db.execute(
+            "CREATE TABLE blobs (hash TEXT, encoding TEXT, uncompressed_bytes INT, payload BLOB)"
+        )
+        for seed, payload in enumerate([b",target\n0,a\n1,b\n", b",target\n2,b\n3,c\n"]):
+            digest = result_blob_digest(payload)
+            db.execute(
+                "INSERT INTO blobs VALUES (?,?,?,?)",
+                (digest, RESULT_BLOB_ENCODING, len(payload), zlib.compress(payload)),
+            )
+            db.execute(
+                "UPDATE attempts SET ground_truth_hash=? WHERE cell='a' AND seed=?", (digest, seed)
+            )
+    before = result_database.read_bytes()
+    assert doctor.check_result_problem_types(result_database) == []
+    spec = replace(spec, problem_type="binary")
+    issues = doctor.check_result_problem_types(result_database)
+    assert len(issues) == 1 and "binary requires 2 observed classes, found 3" in issues[0]
+    spec = replace(spec, problem_type="regression")
+    issues = doctor.check_result_problem_types(result_database)
+    assert any("registry declares regression, run uses classification" in issue for issue in issues)
+    assert any("finite numeric targets" in issue for issue in issues)
+    assert result_database.read_bytes() == before
+    spec = replace(spec, problem_type="multiclass")
+    with sqlite3.connect(result_database) as db:
+        db.execute("DELETE FROM attempts WHERE cell='a' AND seed=1")
+    assert doctor.check_result_problem_types(result_database) == []
 
 
 @pytest.mark.parametrize("delete_all, missing", [(False, 1), (True, 2)])
