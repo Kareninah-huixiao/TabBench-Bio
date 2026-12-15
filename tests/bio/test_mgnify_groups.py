@@ -55,8 +55,10 @@ def test_obsolete_mgnify_cache_is_rebuilt(metadata, groups):
     )
     fresh = replace(
         old,
+        X=pd.DataFrame({"x": [1, 2]}),
+        y=pd.Series(["male", "female"]),
         metadata={"grouping_version": GROUPING_VERSION, "grouping_sha256": grouping_digest()},
-        groups=pd.Series(["p1"]),
+        groups=pd.Series(["p1", "p2"]),
     )
     with (
         patch("tabbench_bio.bio.adapter.load_cached_raw", return_value=old),

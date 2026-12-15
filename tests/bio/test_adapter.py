@@ -9,6 +9,7 @@ import pytest
 
 from tabbench_bio.bio.adapter import cap_features, load_bio_as_dataset, load_bio_dataset
 from tabbench_bio.bio.datasets import BioDatasetSpec
+from tabbench_bio.bio.fingerprint import spec_fingerprint
 from tabbench_bio.bio.loaders.base import BioRawDataset
 
 
@@ -26,6 +27,38 @@ def test_registry_eligibility_checked_before_raw_cache(enabled, target, message)
         with pytest.raises(ValueError, match=message):
             load_bio_dataset("toy")
     cache.assert_not_called()
+
+
+@pytest.mark.parametrize("cached", [False, True])
+@pytest.mark.parametrize(
+    "reported,labels,error",
+    [
+        ("binary", [0, 1, 2], "binary requires 2 observed classes, found 3"),
+        ("regression", [0, 1], "registry declares binary, dataset reports regression"),
+    ],
+)
+def test_inconsistent_target_never_enters_or_leaves_cache(cached, reported, labels, error):
+    spec = BioDatasetSpec("toy", "local", "x.csv", target="y", problem_type="binary")
+    raw = BioRawDataset(
+        "toy",
+        pd.DataFrame({"x": labels}),
+        pd.Series(labels),
+        reported,
+        "",
+        "",
+        "",
+        {"spec_sha256": spec_fingerprint(spec)},
+    )
+    with (
+        patch("tabbench_bio.bio.adapter.get_spec", return_value=spec),
+        patch("tabbench_bio.bio.adapter.load_cached_raw", return_value=raw if cached else None),
+        patch("tabbench_bio.bio.adapter.get_loader") as loader,
+        patch("tabbench_bio.bio.adapter.save_cached_raw") as save,
+    ):
+        loader.return_value.fetch.return_value = raw
+        with pytest.raises(ValueError, match=error):
+            load_bio_dataset("toy")
+        save.assert_not_called()
 
 
 def test_cap_features_random_subset_in_original_order():

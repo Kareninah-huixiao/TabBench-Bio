@@ -176,9 +176,11 @@ def load_bio_dataset(
         cached = load_cached_raw(root, bio_id)
         if cached is not None:
             validate_cached_spec(cached, spec)
+            spec.validate_target(cached.y, reported_type=cached.problem_type)
             return cached
 
     raw = get_loader(spec, cache_dir=root).fetch(spec)
+    spec.validate_target(raw.y, reported_type=raw.problem_type)
     raw = replace(raw, metadata={**raw.metadata, "spec_sha256": spec_fingerprint(spec)})
     save_cached_raw(root, raw)
     return raw

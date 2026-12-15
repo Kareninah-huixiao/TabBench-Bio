@@ -259,7 +259,10 @@ class TabBenchBio:
         )
 
         # Explicit grid lists and prepared caches must respect the current registry too.
-        for names in (self.dataset_names_classification, self.dataset_names_regression):
+        for task, names in (
+            ("classification", self.dataset_names_classification),
+            ("regression", self.dataset_names_regression),
+        ):
             excluded = [
                 name for name in names if is_bio_dataset(name) and not get_spec(name).enabled
             ]
@@ -268,7 +271,9 @@ class TabBenchBio:
             names[:] = [name for name in names if name not in excluded]
             for name in names:
                 if is_bio_dataset(name):
-                    assert get_spec(name).is_curated, f"{name}: target/problem_type not curated"
+                    spec = get_spec(name)
+                    assert spec.is_curated, f"{name}: target/problem_type not curated"
+                    spec.validate_task(task)
 
         logger.info(
             "Datasets: %d classification, %d regression",

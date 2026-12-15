@@ -22,6 +22,9 @@ import re
 from dataclasses import dataclass, fields
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
+
 BioSource = (
     "geo",
     "geo_matrix",
@@ -207,6 +210,38 @@ class BioDatasetSpec:
     @property
     def is_classification(self) -> bool:
         return self.problem_type in ("binary", "multiclass")
+
+    def validate_task(self, task: str) -> None:
+        """Check the run's classification/regression assignment against the registry."""
+        expected = "classification" if self.is_classification else "regression"
+        if task != expected:
+            raise ValueError(
+                f"{self.bio_id}: registry declares {self.problem_type}, run uses {task}"
+            )
+
+    def validate_target(self, y: pd.Series, *, reported_type: str | None = None) -> None:
+        """Check observed labels before splitting. Missing targets are dropped by the adapter."""
+        if reported_type is not None and reported_type != self.problem_type:
+            raise ValueError(
+                f"{self.bio_id}: registry declares {self.problem_type}, dataset reports {reported_type}"
+            )
+        observed = y.dropna()
+        if self.problem_type == "regression":
+            values = pd.to_numeric(observed, errors="coerce").to_numpy(dtype=np.float64)
+            if not len(values) or not np.isfinite(values).all():
+                raise ValueError(f"{self.bio_id}: regression requires finite numeric targets")
+        elif self.is_classification:
+            count = observed.nunique()
+            if self.problem_type == "binary" and count != 2:
+                raise ValueError(
+                    f"{self.bio_id}: binary requires 2 observed classes, found {count}"
+                )
+            if self.problem_type == "multiclass" and count < 3:
+                raise ValueError(
+                    f"{self.bio_id}: multiclass requires at least 3 observed classes, found {count}"
+                )
+        else:
+            raise ValueError(f"{self.bio_id}: missing registry problem_type")
 
     def resolved_eval_metric(self) -> str:
         """Eval metric to use, applying the per-problem-type default when unset."""
