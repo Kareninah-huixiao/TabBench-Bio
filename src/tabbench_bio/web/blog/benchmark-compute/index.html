@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description"
-    content="What it takes to run TabBench-Bio from scratch, how the compute total grew to 11,454 worker-hours, and how trimming superseded and slow models brings it down.">
+    content="What it takes to run TabBench-Bio from scratch: how compute grew to 11,454 worker-hours, and how the v3.0 native adapter rewrite and 13 retirements brought a full 31-model run down to 1,081 worker-hours.">
   <meta name="theme-color" content="#f4f5f1">
   <link rel="canonical" href="https://tabbench-bio.eu/blog/benchmark-compute/">
   <link rel="alternate" type="text/plain" href="https://tabbench-bio.eu/llms.txt"
@@ -56,7 +56,7 @@
         <div>
           <h1>What It Takes to Run TabBench-Bio</h1>
           <div class="blog-meta">
-            <time datetime="2026-12-04">4 December 2026</time>
+            <time datetime="2026-12-04">4 December 2026</time> · Updated <time datetime="2026-12-15">15 December 2026</time>
           </div>
         </div>
       </div>
@@ -64,25 +64,27 @@
 
     <section class="section section-muted">
       <article class="shell blog-article">
-        <p>Running a broad benchmark requires one thing: GPU time. Running TabBench-Bio from scratch today takes about <strong>11,454 worker-hours</strong> across 41 model configurations and 46 datasets, roughly 1.3 years on a single worker, or about 10 days across 48 parallel workers. Because every model is evaluated across 46 datasets, 28 feature-by-sample cells, and five folds (up to 6,440 runs per model), runtime adds up quickly. Back at the paper snapshot, with 21 models and 43 datasets, the same full run took roughly 5,000 hours. Most of that growth came from adding models rather than datasets: on October 1 alone, seven added configurations tacked on 3,487 hours, while the three datasets added later that month only added 190 hours. Fortunately, more modern models tend to be faster, so recent additions have barely moved the total.</p>
+        <p>Running a broad benchmark requires one thing: GPU time. By December 4, running TabBench-Bio from scratch took about <strong>11,454 worker-hours</strong> across 41 model configurations and 46 datasets, roughly 1.3 years on a single worker, or about 10 days across 48 parallel workers. Because every model is evaluated across 46 datasets, 28 feature-by-sample cells, and five folds (up to 6,440 runs per model), runtime adds up quickly. Back at the paper snapshot, with 21 models and 43 datasets, the same full run took roughly 5,000 hours. Most of that growth came from adding models rather than datasets: on October 1 alone, seven added configurations tacked on 3,487 hours, while the three datasets added later that month only added 190 hours. Fortunately, more modern models tend to be faster, so recent additions barely moved the total.</p>
 
         <figure class="blog-figure">
           <div class="timeline-scroll">
             <img class="timeline-svg" src="/blog/benchmark-compute/rerun-compute.svg" width="648" height="313"
-              alt="Estimated hours for one full run rise from 4,948 in September to 11,454 on December 4, then drop to 7,682 hours on December 6 under a smaller roster.">
+              alt="Measured worker-hours for one full run rise from 4,948 in September to 11,454 on December 4, then drop across a vertical dashed adapter-rewrite line to 953 hours after native adapters and 13 retirements, and finish at 1,081 hours across 31 model configurations on December 15 after adding three new models.">
           </div>
-          <figcaption>Total time required to run TabBench-Bio from scratch. Each point estimates one full run of the model roster and datasets at that milestone. Orange markers show dataset changes; purple markers show model changes.</figcaption>
+          <figcaption>Total fit and inference time required to run TabBench-Bio from scratch across each milestone's model roster and datasets. Orange markers show dataset changes; purple markers show model changes. The vertical dashed line marks the TabBench-Bio 3.0 adapter rewrite, which removed the AutoGluon wrapper for all individual models alongside 13 retirements.</figcaption>
         </figure>
 
         <h2>What a smaller evaluation roster saves</h2>
-        <p>To keep future runs manageable, we are removing models that have a newer variant published as well as models that are simply very slow. Dropping those 11 configurations brings a full run down to <strong>7,682 worker-hours</strong> across 30 configurations and the same 46 datasets, saving about 3,773 hours, or a third of the total. TabFM and MITRA alone account for about 2,297 hours of that reduction.</p>
-        <p>Configurations being retired from future runs:</p>
+        <p>To keep future runs manageable, we first planned to remove 11 models that had a newer variant published or were prohibitively slow. Under the previous AutoGluon-wrapped harness, dropping those 11 configurations was projected to bring a full run down from 11,454 to <strong>7,682 worker-hours</strong> across 30 configurations and the same 46 datasets, saving about 3,773 hours, or a third of the total. TabFM and MITRA alone accounted for about 2,297 hours of that reduction.</p>
+        <p>Configurations retired from the v2 roster (11 initially planned, plus 2 additional retirements before the v3.0 rerun):</p>
         <ul>
           <li>Causilo (replaced by Causilo 1.5)</li>
           <li>CatBoost (CAT)</li>
           <li>LightGBM (GBM)</li>
+          <li>LimiX-2 (among the slowest models in the benchmark)</li>
           <li>MITRA</li>
           <li>RealTabPFN-v2 (replaced by TabPFN-v3.5)</li>
+          <li>RealTabPFN-v2.5 (superseded by TabPFN-v3.5 and TabPFN 4)</li>
           <li>TabDPT</li>
           <li>TabFM</li>
           <li>TabICL v2</li>
@@ -90,6 +92,10 @@
           <li>TabPFN-v3 (replaced by TabPFN-v3.5)</li>
           <li>TabPFN-Wide (only one variant kept)</li>
         </ul>
+
+        <h2>Update (v3.0): Native adapters cut runtime by an order of magnitude</h2>
+        <p>In TabBench-Bio 3.0, we went further and replaced the AutoGluon execution wrapper with direct native adapters for every individual model, retaining AutoGluon only as a standalone reference ensemble, and re-ran the full benchmark cleanly on uniform NVIDIA L40S hardware. Removing wrapper overhead dramatically accelerated nearly every retained model across the grid: comparing the 28 retained configurations against the previous release, median per-cell runtime dropped by roughly 4.8&times; overall (for example, XGBoost became 91&times; faster, FirePFN 60&times;, LightPFN 36&times;, and TabPFN-v3.5 14&times;, while standalone AutoGluon remained unchanged).</p>
+        <p>Together, native adapters and all 13 retirements brought a full rerun of the 28 retained configurations down to <strong>953 worker-hours</strong> of recorded fit and inference time, roughly an order of magnitude below the 11,454-hour peak and well below the 7,682-hour projection. Adding three new models for v3.0 (<strong>TabSil 1.5</strong> at 26 h, <strong>iLTM</strong> at 86 h, and <strong>LightPFN 2</strong> at 15 h) added 128 hours, bringing the final 31-configuration v3.0.0 benchmark (plus the constant baseline, across all 46 datasets) to <strong>1,081 worker-hours</strong> of recorded fit and inference time (1,155 worker-hours including the 74 one-hour timeouts, or about 1.2 days across 48 parallel workers instead of 10 days).</p>
 
         <nav class="blog-post-nav" aria-label="Blog navigation">
           <a href="/blog/model-timeline/">&larr; Previous post · How TabBench-Bio Evolved</a>

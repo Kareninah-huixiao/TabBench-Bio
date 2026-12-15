@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import math
 import os
 import pickle
 import re
@@ -15,6 +16,7 @@ from pathlib import Path
 from tabbench_bio.bio.cache import load_cached_raw
 from tabbench_bio.bio.datasets import load_specs
 from tabbench_bio.bio.fingerprint import spec_fingerprint, validate_cached_spec
+from tabbench_bio.io_utils import read_lf_bytes
 from tabbench_bio.model_metadata import load_model_catalog
 from tabbench_bio.model_registry import MODEL_REGISTRY, canonical_model_key
 from tabbench_bio.model_run import model_python
@@ -35,8 +37,8 @@ def check_metadata(root: Path) -> list[str]:
         profile = root / "environments" / f"{spec.environment}.txt"
         if not profile.is_file():
             problems.append(f"{key}: missing environment profile {profile}")
-        if spec.adapter is not None or spec.estimator is not None:
-            module, _ = (spec.adapter or spec.estimator).split(":")
+        if spec.estimator is not None:
+            module, _ = spec.estimator.split(":")
             if importlib.util.find_spec(module) is None:
                 problems.append(f"{key}: missing adapter module {module}")
     return problems
@@ -58,7 +60,7 @@ def check_skill(root: Path, site_dir: Path | None = None) -> list[str]:
         copy = destination / "skill.md"
         if required and not copy.is_file():
             problems.append(f"Missing generated skill asset: {copy}")
-        elif copy.is_file() and copy.read_bytes() != source.read_bytes():
+        elif copy.is_file() and read_lf_bytes(copy) != read_lf_bytes(source):
             problems.append(f"Stale skill copy: {copy}; rebuild the site")
     return problems
 
@@ -115,11 +117,8 @@ def check_adapter(key: str) -> list[str]:
         [
             python,
             "-c",
-            "import sys; from tabbench_bio.models.estimator import estimator_factory; "
-            "key=sys.argv[1];\n"
-            "if estimator_factory(key) is None and key != 'AUTOGLUON':\n"
-            "    from tabbench_bio.model import _resolve_hyperparameters\n"
-            "    _resolve_hyperparameters([key], 0)",
+            "import sys; from tabbench_bio.models.estimator import verify_estimator; "
+            "verify_estimator(sys.argv[1])",
             key,
         ],
         env=environment,
@@ -267,6 +266,85 @@ def check_resource_metadata(
     return problems, dict(stats)
 
 
+def _is_positive_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _is_nonnegative_number(value: object) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and value >= 0
+    )
+
+
+def check_result_records(path: Path) -> list[str]:
+    """Validate required non-null metadata fields and artifact pointers without reading blobs."""
+    issues = Counter()
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as connection:
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(attempts)")}
+        if "record_json" not in columns:
+            return ["Missing attempts.record_json; record completeness cannot be verified"]
+        has_hashes = {"prediction_hash", "probability_hash", "ground_truth_hash"} <= columns
+        select = (
+            "SELECT model, status, reason, record_json, "
+            "prediction_hash, probability_hash, ground_truth_hash FROM attempts"
+            if has_hashes
+            else "SELECT model, status, reason, record_json, NULL, NULL, NULL FROM attempts"
+        )
+        for model, status, reason, text, pred_hash, proba_hash, truth_hash in connection.execute(
+            select
+        ):
+            try:
+                record = json.loads(text)
+            except (json.JSONDecodeError, TypeError):
+                issues[(model, status, "invalid record_json")] += 1
+                continue
+            if not isinstance(record, dict):
+                issues[(model, status, "invalid record_json")] += 1
+                continue
+            if status in ("pass", "fail"):
+                for field in ("n_train_samples", "n_test_samples", "n_features"):
+                    if field not in record or not _is_positive_int(record[field]):
+                        issues[(model, status, f"missing or invalid {field}")] += 1
+                task_type = record["task_type"] if "task_type" in record else None
+                if task_type not in ("classification", "regression"):
+                    issues[(model, status, "missing or invalid task_type")] += 1
+                if status == "pass":
+                    for field in ("train_time_s", "inference_time_s"):
+                        if field not in record or not _is_nonnegative_number(record[field]):
+                            issues[(model, status, f"missing or invalid {field}")] += 1
+                    if has_hashes:
+                        if pred_hash is None:
+                            issues[(model, status, "missing prediction_hash")] += 1
+                        if truth_hash is None:
+                            issues[(model, status, "missing ground_truth_hash")] += 1
+                        if task_type == "classification" and proba_hash is None:
+                            issues[(model, status, "missing probability_hash")] += 1
+                        elif task_type == "regression" and proba_hash is not None:
+                            issues[
+                                (model, status, "unexpected probability_hash on regression")
+                            ] += 1
+                else:
+                    error = record["error"] if "error" in record else None
+                    if not isinstance(error, str) or not error.strip():
+                        issues[(model, status, "missing error message")] += 1
+            elif status == "skip" and reason in (
+                "duplicate_cell",
+                "model_limit",
+                "class_limit",
+                "classification_only",
+            ):
+                for field in ("n_train_samples", "n_test_samples"):
+                    if field not in record or not _is_positive_int(record[field]):
+                        issues[(model, f"skip:{reason}", f"missing or invalid {field}")] += 1
+    return [
+        f"{model} ({status}): {count} attempts with {description}"
+        for (model, status, description), count in sorted(issues.items())
+    ]
+
+
 def cmd_doctor(args) -> None:
     checks = [
         ("Registry and environment files", check_metadata(CHECKOUT)),
@@ -275,6 +353,7 @@ def cmd_doctor(args) -> None:
     ]
     if args.results is not None:
         checks.append(("Result split coverage", check_results(args.results)))
+        checks.append(("Result record completeness", check_result_records(args.results)))
         resource_problems, resource_stats = check_resource_metadata(
             args.results,
             expected_cpus=getattr(args, "expected_cpus", 16),
