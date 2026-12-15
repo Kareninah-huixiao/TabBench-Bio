@@ -53,7 +53,6 @@ website.cache/
 !/scripts/generate_brca_embeddings.py
 !/scripts/generate_protein_embeddings.py
 !/scripts/tcml_v3/
-!/scripts/cleanup_v2_local.ps1
 
 tex/
 rebuttal/

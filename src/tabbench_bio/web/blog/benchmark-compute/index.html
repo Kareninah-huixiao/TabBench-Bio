@@ -76,13 +76,15 @@
 
         <h2>What a smaller evaluation roster saves</h2>
         <p>To keep future runs manageable, we first planned to remove 11 models that had a newer variant published or were prohibitively slow. Under the previous AutoGluon-wrapped harness, dropping those 11 configurations was projected to bring a full run down from 11,454 to <strong>7,682 worker-hours</strong> across 30 configurations and the same 46 datasets, saving about 3,773 hours, or a third of the total. TabFM and MITRA alone accounted for about 2,297 hours of that reduction.</p>
-        <p>Configurations retired from the v2 roster:</p>
+        <p>Configurations retired from the v2 roster (11 initially planned, plus 2 additional retirements before the v3.0 rerun):</p>
         <ul>
           <li>Causilo (replaced by Causilo 1.5)</li>
           <li>CatBoost (CAT)</li>
           <li>LightGBM (GBM)</li>
+          <li>LimiX-2 (among the slowest models in the benchmark)</li>
           <li>MITRA</li>
           <li>RealTabPFN-v2 (replaced by TabPFN-v3.5)</li>
+          <li>RealTabPFN-v2.5 (superseded by TabPFN-v3.5 and TabPFN 4)</li>
           <li>TabDPT</li>
           <li>TabFM</li>
           <li>TabICL v2</li>
@@ -92,12 +94,7 @@
         </ul>
 
         <h2>Update (v3.0): Native adapters cut runtime by an order of magnitude</h2>
-        <p>In TabBench-Bio 3.0, we went further and replaced the AutoGluon execution wrapper with direct native adapters for every individual model, retaining AutoGluon only as a standalone reference ensemble. Removing wrapper overhead dramatically accelerated nearly every retained model across the grid: comparing the 28 retained configurations against the previous release, median per-cell runtime dropped by roughly 4.8&times; overall (for example, XGBoost became 91&times; faster, FirePFN 60&times;, LightPFN 36&times;, and TabPFN-v3.5 14&times;, while standalone AutoGluon remained unchanged).</p>
-        <p>Alongside the rewrite, we retired two additional configurations before the clean-slate v3.0 rerun on uniform NVIDIA L40S hardware:</p>
-        <ul>
-          <li>LimiX-2 (among the slowest models in the benchmark)</li>
-          <li>RealTabPFN-v2.5 (superseded by TabPFN-v3.5 and TabPFN 4)</li>
-        </ul>
+        <p>In TabBench-Bio 3.0, we went further and replaced the AutoGluon execution wrapper with direct native adapters for every individual model, retaining AutoGluon only as a standalone reference ensemble, and re-ran the full benchmark cleanly on uniform NVIDIA L40S hardware. Removing wrapper overhead dramatically accelerated nearly every retained model across the grid: comparing the 28 retained configurations against the previous release, median per-cell runtime dropped by roughly 4.8&times; overall (for example, XGBoost became 91&times; faster, FirePFN 60&times;, LightPFN 36&times;, and TabPFN-v3.5 14&times;, while standalone AutoGluon remained unchanged).</p>
         <p>Together, native adapters and all 13 retirements brought a full rerun of the 28 retained configurations down to <strong>953 worker-hours</strong> of recorded fit and inference time, roughly an order of magnitude below the 11,454-hour peak and well below the 7,682-hour projection. Adding three new models for v3.0 (<strong>TabSil 1.5</strong> at 26 h, <strong>iLTM</strong> at 86 h, and <strong>LightPFN 2</strong> at 15 h) added 128 hours, bringing the final 31-configuration v3.0.0 benchmark (plus the constant baseline, across all 46 datasets) to <strong>1,081 worker-hours</strong> of recorded fit and inference time (1,155 worker-hours including the 74 one-hour timeouts, or about 1.2 days across 48 parallel workers instead of 10 days).</p>
 
         <nav class="blog-post-nav" aria-label="Blog navigation">
