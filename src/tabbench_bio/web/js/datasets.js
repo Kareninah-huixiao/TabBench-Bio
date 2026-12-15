@@ -137,7 +137,8 @@ async function initializeDatasetDetail() {
   byId("detail-title").textContent = ACTIVE_DATASET.display_name;
   byId("detail-id").textContent = ACTIVE_DATASET.dataset_id;
   byId("detail-modality").textContent = ACTIVE_DATASET.modality;
-  byId("detail-task").textContent = ACTIVE_DATASET.problem_type === "binary" ? "Binary classification" : ACTIVE_DATASET.task;
+  const taskLabels = {binary: "Binary classification", multiclass: "Multiclass classification"};
+  byId("detail-task").textContent = taskLabels[ACTIVE_DATASET.problem_type] ?? ACTIVE_DATASET.task;
   byId("detail-license").textContent = `Licence: ${ACTIVE_DATASET.license || "Not specified"}`;
   byId("detail-target").textContent = ACTIVE_DATASET.target;
   byId("detail-source").textContent = `${sourceLabel(ACTIVE_DATASET.source)} ↗`;

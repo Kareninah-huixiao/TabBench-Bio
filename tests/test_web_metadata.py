@@ -25,6 +25,7 @@ def test_registry_links_and_sitemaps_are_consistent(tmp_path):
         "display_name": "Example <dataset>",
         "modality": "Gene expression",
         "task": "Classification",
+        "problem_type": "multiclass",
         "target": "Case & control",
         "source": "geo",
         "description": "Gene expression measurements used to distinguish case & control samples.",
@@ -122,6 +123,7 @@ def test_registry_links_and_sitemaps_are_consistent(tmp_path):
     model_html = (tmp_path / "models/rf/index.html").read_text(encoding="utf-8")
     assert 'data-entity-id="GEO/example &amp; test"' in dataset_html
     assert '<h1 id="detail-title">Example &lt;dataset&gt;</h1>' in dataset_html
+    assert 'id="detail-task" class="tag">Multiclass classification</span>' in dataset_html
     assert (
         'id="dataset-description">Gene expression measurements used to distinguish case &amp; control samples.</p>'
         in dataset_html
