@@ -1,10 +1,10 @@
 # Clinical extension
 
-These nine research tasks contribute 23,409 rows to the registry. A row is an
+These seven classification tasks contribute 10,652 rows to the registry. A row is an
 eligible observation in one task. The total makes no claim about unique people
 across studies. Each task has one original modality and a second label,
 **Clinical**. Use `--include-data-type Clinical` with `tabbench-bio run` to select
-all nine or `--exclude-data-type Clinical` to omit them. Explicit dataset lists
+all seven or `--exclude-data-type Clinical` to omit them. Explicit dataset lists
 still constrain the selection.
 
 To reproduce a run on the original 46 datasets, reuse its cell configurations,
@@ -15,7 +15,7 @@ types under a broader display name. For example, the CLI filter
 The dashboard also includes fingerprint datasets in that category.
 
 The clinical sampling retries and training-constant filter apply only to the
-new loaders. Including all 55 datasets changes the pool for aggregate rankings
+new loaders. Including all 53 datasets changes the pool for aggregate rankings
 even when every original fold score is identical. Compare the same roster for
 overall or per-modality Elo. Match hardware, thread counts and software
 versions as well. A tied nearest-neighbour distance, for example, can change
@@ -26,8 +26,8 @@ may also have medical endpoints. The overall ranking and chart legend count
 each task once. The chart has a separate Clinical bar. A clinical dataset
 contributes to that bar and its regular modality. The bars and modality
 rankings overlap, so their counts cannot be added.
-The existing **Other** category covers hospital records, survey tables, targeted
-protein assays, mass spectrometry and metabolomics.
+The existing **Other** category covers hospital records, mass spectrometry
+and metabolomics.
 
 ## What each split tests
 
@@ -41,15 +41,13 @@ Binary counts refer to the positive class. Each row is held out once in five fol
 | `Clinical-DIVINE` | Other | 5,789 × 60 | In-hospital death (1,038) | Hospital |
 | `Clinical-eICU` | Other | 1,631 × 587 | In-hospital death (137) | Block of hospitals |
 | `Clinical-NAFLD-Fibrosis` | Gene expression | 550 × 15,828 | F0 to F4, five classes | Study |
-| `Clinical-4C-eGFR` | Other | 645 × 77 | Natural log of eGFR | Pair of plates |
-| `Clinical-RCC-OS24m` | Other | 720 × 202 | Death by month 24 (380) | Acquisition-order proxy |
+| `Clinical-RCC-OS24m` | Other | 720 × 202 | Death by month 24 (380) | Block of inferred trial centres |
 | `Clinical-GAinS-SRS1` | Other | 477 × 2,760 | SRS1 endotype (271) | Block of assay plates |
-| `Clinical-NHANES-HbA1c` | Other | 12,112 × 66 | Natural log of HbA1c in percent | Two-year survey cycle |
 
-The first five tasks measure transfer between studies or hospitals. The next
-three probe technical variation within a study. NHANES measures transfer between
-survey cycles in both temporal directions. These designs do not establish clinical
-utility, prospective performance, or generalization to an independent health system.
+The first five tasks measure transfer between studies or hospitals. CheckMate
+holds out inferred centres within one trial. GAinS tests technical variation
+across assay plates. These designs do not establish clinical utility or
+prospective performance in an independent health system.
 
 ## Cohort decisions and limitations
 
@@ -134,25 +132,32 @@ seven records with both steatosis grade 0 and fibrosis stage 0. This can
 remove one genuine case and narrow the F0 population.
 Explants and biopsy procedures can confound F4.
 
-**4C.** Use QC-passing [4C serum Olink measurements from Bartolomaeus and colleagues](https://zenodo.org/records/20622389).
-Keep the 77 raw NPX columns, including negative and nonzero below-limit values.
-Nine exact zeros across five children match substitutions at half the maximum
-detection limit in the release's imputed columns and `analytes_lod.csv`.
-Mask those nine entries. The released imputed values never enter the models. Pair
-adjacent plates 1–2 through 9–10. Upstream normalization across plates 1–9
-and an atypical final plate limit batch independence. This is cross-sectional
-estimation of a kidney function measure.
-
 **CheckMate 025.** [ST001237, AN002055](https://www.metabolomicsworkbench.org/data/DRCCMetadata.php?StudyID=ST001237)
 contains 741 baseline sera across both treatment arms. The dictionary describes
 0 as failure and 1 as censoring. The file contains 505 dashes and 236 ones.
 We interpret the dash as the failure level. Exclude 21 early censored patients. Use
 the deposited log10 peak areas without the Kyn/Trp ratio or the two additional
-absolute measurements. Numeric filename prefixes define five equal blocks of
-144. They approximate acquisition order and can share trial sites. Pooled
-quality control, treatment and medication effects limit interpretation.
+absolute measurements. Pooled quality control, treatment and medication
+effects limit interpretation. The task estimates prognosis across the two
+arms and cannot establish individual treatment benefit.
 The [source record](https://www.metabolomicsworkbench.org/rest/study/study_id/ST001237/summary)
 lists [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/).
+
+The [trial report](https://portal.dimdi.de/data/ctr/O-2672461-3-0-03ABF6-20220711131153.pdf#page=3)
+describes 146 sites and three geographic strata. The metabolomics release
+has no explicit site field. Use the middle number of each `CA209025-<code>-<subject>`
+identifier as a centre proxy. Each of the 137 eligible codes occurs in just
+one region. This is consistent with centre coding but cannot confirm the
+identity of individual hospitals.
+
+Within each region, sort codes by decreasing patient count, breaking ties by
+numeric code. Assign each whole group to the block with the fewest patients
+from that region, breaking ties by block number.
+Only the code, region and eligible patient counts determine the split.
+Identifiers, region and treatment are excluded from predictors. The previous
+acquisition-order split divided 106 codes across folds. The new split divides
+none. Each fold contains 143 to 145 patients, 25 to 29 codes, 71 to 82 deaths,
+both treatment arms and all three regions. Regions overlap by design.
 
 Both survival tasks require positive follow-up and known status. A death at the
 cutoff counts as an event. A later death or recorded follow-up beyond the horizon
@@ -168,21 +173,6 @@ endotype. Both detection patterns and intensities carry predictive information.
 Of 2,760 raw columns, 183 meet the 50% missingness threshold across the pooled
 cohort. This count is descriptive. Filtering separately within the five
 full training folds retains 181–187 columns before the feature cap.
-
-**NHANES.** Use the [NCHS public-use files](https://wwwn.cdc.gov/nchs/nhanes/continuousnhanes/default.aspx)
-for five cycles from 2009 through 2018. Adults must have fasted for at least
-8.5 and under 24 hours, with positive fasting weight, insulin and HbA1c, and
-available triglycerides, white cell count and albumin. Withhold glucose,
-insulin, calculated osmolality, design fields and cycle identifiers. Use of an
-unweighted fasting subset limits population inference. Adult education is
-structurally missing at ages 18–19. The benchmark keeps reported values across
-[blood count](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/CBC_H.htm)
-and [chemistry analyzer changes](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BIOPRO_J.htm).
-Cycle transfer includes the instrument changes in 2013–14 and 2017–18.
-For repeated pressure readings, omit the first observed reading when there
-are multiple readings. Following the [NHANES physician manual](https://wwwn.cdc.gov/nchs/data/nhanes/public/2017/manuals/2018-Physician-Examination-Manual-508.pdf#page=66),
-average only the nonzero diastolic measurements in the 121 mixed cases and
-retain zero for the 29 with only zero readings.
 
 ## Reproducing the checks
 
@@ -203,9 +193,15 @@ GDC and ICGC manifests and verifies individual file checksums. It retains
 verified manifests in the private source cache for offline reassembly. Fresh
 builds still depend on the live APIs, including cBioPortal and Metabolomics
 Workbench. A changed release or response format can prevent a cold build.
-Keep the verified raw cache for reproducibility. All nine tasks disable redistribution
-of source data. The DIVINE and 4C transformations above use releases under
+Keep the verified raw cache for reproducibility. All seven tasks disable
+redistribution of source data. The DIVINE transformation uses a release under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+If a cache contains the former CheckMate acquisition blocks, rebuild just
+that dataset with `load_bio_dataset("Clinical-RCC-OS24m", cache_dir=root, force_refetch=True)`
+from `tabbench_bio.bio.adapter`, where `root` is the bio cache directory. Use
+a fresh experiment for the new folds. Old frozen partitions and scores are
+incompatible with this split.
 
 The audit checks aligned identifiers, row and feature counts, finite targets,
 duplicate profiles, forbidden predictors, class coverage and the exact outer test
@@ -213,25 +209,23 @@ partition. The cross-study tissue screen flags profile correlations of 0.99
 or higher. It cannot rule out a patient re-assayed across studies. Inner
 group separation is checked at all seven budgets for seeds 0–4 and 42,
 including the adjusted validation fraction for small multiclass samples.
-Grouped regression keeps the first feasible split with two or more rows
-per side. The clinical sampler retries a draw only if no study can satisfy
-that condition. For clinical classification with at least two allocated examples
-per class, use the first deterministic stratified training draw that permits one
-group and its complement to contain all classes. Preserve the standard class
-quotas and fail after 100 unsuccessful draws. Only seven 20-row draws changed
-in this release, three in eICU and four in fibrosis. Every model sees the same
-training rows. Outer test rows and label counts remain fixed.
+When each class has at least two allocated examples, use the first stratified
+training draw that lets one group and its complement each contain all classes.
+Preserve the standard class quotas and fail after 100 unsuccessful draws.
+Seven 20-row draws required a retry, three in eICU and four in fibrosis.
+Every model sees the same training rows. Retries leave outer test rows and
+label counts fixed.
 
 The benchmark drops columns with more than 50% missing values in the sampled
 training data. These tasks also remove training-constant columns before random
 feature capping. Missing values then follow each model's configured policy.
 
 The local integration check used Python 3.13, pandas 2.3.3 and NumPy 2.4.6.
-At the 2,000-feature cap and 20 training rows, the nine retained tasks
-contributed 105 classification and 30 regression scores across DUMMY, LR
-and LR-TUNED. The three models agreed on the held-out target digest for
-every fold. All 45 tuning runs used grouped validation and completed the
-seven-candidate grid.
+At the 2,000-feature cap and 20 training rows, the seven retained tasks
+contributed 105 classification scores across DUMMY, LR and LR-TUNED.
+The three models agreed on the held-out target digest for every fold.
+All 35 tuning runs used grouped validation and completed the seven-candidate
+grid.
 
 ## Replay of the original 46 datasets
 
@@ -258,8 +252,7 @@ changed by less than `1e-12`. Both revisions produced the same local RMSE
 These are local CPU diagnostics for the source releases above. Each entry is
 the unweighted mean of five held-out fold scores at up to 10,000 features and
 100 training rows. Use the native DUMMY and RF estimators with default parameters,
-fold index as the seed and argmax classification. Higher macro-F1 and lower RMSE
-are better. RMSE is in target units, including log units where shown.
+fold index as the seed and argmax classification. Higher macro-F1 is better.
 
 | Task | Metric | DUMMY | RF |
 | --- | --- | ---: | ---: |
@@ -268,10 +261,8 @@ are better. RMSE is in target units, including log units where shown.
 | DIVINE | Macro-F1 | 0.4492 | 0.5548 |
 | eICU | Macro-F1 | 0.4780 | 0.4780 |
 | Fibrosis | Macro-F1 | 0.0758 | 0.2147 |
-| 4C | RMSE, log eGFR | 0.3797 | 0.2645 |
-| CheckMate | Macro-F1 | 0.3453 | 0.6339 |
+| CheckMate | Macro-F1 | 0.3453 | 0.6565 |
 | GAinS | Macro-F1 | 0.3605 | 0.6614 |
-| NHANES | RMSE, log HbA1c | 0.1545 | 0.1467 |
 
 Two results warrant particular care before interpreting a ranking.
 
@@ -280,7 +271,7 @@ Two results warrant particular care before interpreting a ranking.
   and a mean AUROC of 0.801. The fixed decision rule matters sharply here.
 - **GAinS** gave a full-training RF AUROC of 0.721 using just binary missingness
   indicators and 0.823 using the measured inputs. For the same diagnostic on
-  DIVINE, eICU and CheckMate, missingness alone gave 0.508, 0.545 and 0.471.
+  DIVINE, eICU and CheckMate, missingness alone gave 0.508, 0.545 and 0.504.
   Run this check after training-only column filtering, replacing features by
   their missing-value masks while retaining the original target.
 

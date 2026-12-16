@@ -12,8 +12,8 @@ from tabbench_bio.bio.datasets import BioDatasetSpec
 from tabbench_bio.bio.loaders.base import BioRawDataset
 from tabbench_bio.io_utils import download_file
 
-from .ehr import divine, eicu, nhanes
-from .molecular import checkmate, crc, gains, olink
+from .ehr import divine, eicu
+from .molecular import checkmate, crc, gains
 from .pdac import pdac
 from .tissue import fibrosis
 
@@ -24,10 +24,8 @@ RECIPES = {
     "divine": (divine, "exitus", "binary", "hospital"),
     "eicu": (eicu, "hospital_death", "binary", "hospital_block"),
     "fibrosis": (fibrosis, "fibrosis_stage", "multiclass", "study"),
-    "olink": (olink, "log_egfr", "regression", "plate_pair"),
-    "checkmate": (checkmate, "death_24m", "binary", "acquisition_block"),
+    "checkmate": (checkmate, "death_24m", "binary", "site_proxy_block"),
     "gains": (gains, "srs1", "binary", "plate_block"),
-    "nhanes": (nhanes, "log_hba1c", "regression", "cycle"),
 }
 
 

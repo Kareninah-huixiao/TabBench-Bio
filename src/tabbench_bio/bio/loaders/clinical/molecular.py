@@ -8,21 +8,7 @@ import numpy as np
 import pandas as pd
 import rdata
 
-
-def olink(root):
-    assay = pd.read_csv(root / "olinkdata_4c_raw_imputed.csv")
-    clinical = pd.read_csv(root / "metadata_4C_age_sex_egfr_uacr.csv")
-    m = assay.merge(clinical, on="patid", validate="one_to_one").set_index("patid")
-    m = m.loc[m.qc_by_them.eq("PASS") & m.egfr.gt(0)]
-    X = m.filter(regex=r"^raw_(?!sample_nr$|sortedout_)")
-    assert X.shape == (645, 77) and np.isfinite(X).all().all()
-    assert set(m.plate) == set(range(1, 11))
-    # Nine exact zeros correspond to source substitutions at half the assay
-    # limit. Leave imputation to training. Nonzero NPX can legitimately be negative.
-    zero = X.eq(0)
-    assert zero.sum().sum() == 9 and zero.any(axis=1).sum() == 5
-    return X.mask(zero), np.log(m.egfr), (m.plate.astype(int) + 1) // 2
-
+from .ehr import site_blocks
 
 # Mi et al., supplementary Fig. S1E. Remove before within-sample centering.
 _CONTAMINANTS = (
@@ -67,6 +53,17 @@ def _survival(status, time, horizon):
     return time.loc[keep].le(horizon).astype(int)
 
 
+def _checkmate_blocks(patient, region):
+    # The release has no explicit centre field. Each ID prefix must be local to one region.
+    site = patient.str.extract(r"^CA209025-([1-9][0-9]*)-[1-9][0-9]*$", expand=False)
+    assert site.notna().all(), "Unexpected CheckMate subject ID"
+    site = site.astype(int)
+    assert region.notna().all() and region.groupby(site).nunique().eq(1).all(), (
+        "Inconsistent CheckMate region for a centre proxy"
+    )
+    return site.groupby(region).transform(site_blocks, prefix="site_proxy_block")
+
+
 def checkmate(root):
     with (root / "ST001237.json").open(encoding="utf-8") as stream:
         (study,) = json.load(stream)
@@ -83,18 +80,19 @@ def checkmate(root):
                 row["Subject ID"],
                 row["Factors"][censor],
                 float(extra["OS (Overall Survival, months)"]),
-                int(extra["raw file name"].split("_")[0]),
+                extra["Region"],
             )
         )
-    m = pd.DataFrame(records, columns=["sample", "patient", "status", "months", "order"])
+    m = pd.DataFrame(records, columns=["sample", "patient", "status", "months", "region"])
     m = m.set_index("sample")
-    assert m.index.is_unique and m.patient.is_unique and m.order.is_unique and len(m) == 741
+    assert m.index.is_unique and m.patient.is_unique and len(m) == 741
     # The release represents the non-censored level by a dash, never literal "0".
     assert m.status.value_counts().to_dict() == {"-": 505, "1": 236}
     y = _survival(m.status.map({"-": "dead", "1": "alive"}), m.months, 24)
     assert len(y) == 720 and y.sum() == 380
-    # Filename prefix is an acquisition-order proxy. No inference about trial sites.
-    groups = pd.qcut(m.loc[y.index, "order"], 5, labels=False)
+    eligible = m.loc[y.index]
+    assert set(eligible.region) == {"US/CANADA", "WESTERN EUROPE", "REST OF WORLD"}
+    groups = _checkmate_blocks(eligible.patient, eligible.region)
     raw = pd.DataFrame(study["MS_METABOLITE_DATA"]["Data"]).set_index("Metabolite")
     X = raw.drop(index=["Kyn/Trp", "Kynurenine_\u03bcM", "Tryptophan_\u03bcM"])[y.index].T
     return X.replace("", np.nan).astype(float), y, groups

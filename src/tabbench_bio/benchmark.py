@@ -546,15 +546,7 @@ class TabBenchBio:
         label_col = train.columns[-1]
         clinical = is_bio_dataset(dataset_name) and get_spec(dataset_name).source == "clinical"
         if dataset_name in self.dataset_names_regression:
-            if not clinical or n < 4:
-                return train.sample(n=n, random_state=self.random_state)
-            groups = self.training_groups(key, train)
-            assert groups is not None
-            for attempt in range(100):
-                draw = train.sample(n=n, random_state=self.random_state + attempt)
-                if groups.loc[draw.index].value_counts().between(2, n - 2).any():
-                    return draw
-            raise ValueError(f"{key}: no regression sample permits a grouped inner holdout")
+            return train.sample(n=n, random_state=self.random_state)
 
         y = train[label_col]
         counts = y.value_counts(sort=False).sort_values(ascending=False, kind="stable")

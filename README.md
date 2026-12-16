@@ -3,10 +3,11 @@
 [Website](https://tabbench-bio.eu) · [GitHub](https://github.com/not-a-feature/TabBench-Bio)
 
 TabBench-Bio benchmarks machine learning on biological tables, from high-dimensional
-gene-expression and methylation data to hospital records and surveys. It downloads datasets, fixes the
+gene-expression and methylation data to hospital records. It downloads datasets, fixes the
 train/test splits, fits models and ranks their predictions using fold-level Elo.
-The full configuration covers 40 classification and 15 regression datasets.
-The [clinical extension](CLINICAL.md) adds nine tasks with five prespecified groups each.
+The full configuration covers 40 classification and 13 regression datasets.
+The [clinical extension](CLINICAL.md) contributes seven of the classification tasks,
+each with five prespecified groups.
 Clinical is a separate filter alongside the original modalities. Each clinical task appears
 in both relevant bars of the composition chart and counts once in the overall benchmark.
 

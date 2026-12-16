@@ -1,4 +1,4 @@
-"""Hospital outcomes and estimation of a withheld laboratory assay."""
+"""Hospital outcomes from admission and intensive care records."""
 
 from __future__ import annotations
 
@@ -134,15 +134,15 @@ def _blood_pressure(vitals):
     return summary
 
 
-def _hospital_blocks(hospitals):
-    # Greedy balancing uses only hospital counts, never mortality.
+def site_blocks(sites, *, prefix):
+    # Assign whole sites by size, breaking ties by site code.
     loads = np.zeros(5, dtype=int)
     block = {}
-    for site, count in sorted(hospitals.value_counts().items(), key=lambda x: (-x[1], x[0])):
+    for site, count in sorted(sites.value_counts().items(), key=lambda x: (-x[1], x[0])):
         fold = loads.argmin()
         loads[fold] += count
-        block[site] = f"hospital_block_{fold + 1}"
-    return hospitals.map(block)
+        block[site] = f"{prefix}_{fold + 1}"
+    return sites.map(block)
 
 
 def _event_codes(frame, path, prefix, stays):
@@ -186,81 +186,5 @@ def eicu(root):
     ]
     X = X.join(_event_codes(history, "pasthistorypath", "history", X.index))
     X = X.join(_event_codes(dx, "admitdxpath", "diagnosis", X.index))
-    return X, m.hospitaldischargestatus.eq("Expired").astype(int), _hospital_blocks(m.hospitalid)
-
-
-# Fixed allowlist. In particular calculated osmolality includes glucose.
-_PANELS = {
-    "DEMO": "RIDAGEYR RIAGENDR RIDRETH1 INDFMPIR DMDEDUC2",
-    "CBC": (
-        "LBXWBCSI LBXLYPCT LBXMOPCT LBXNEPCT LBXEOPCT LBXBAPCT LBDLYMNO LBDMONO "
-        "LBDNENO LBDEONO LBDBANO LBXRBCSI LBXHGB LBXHCT LBXMCVSI LBXMCHSI LBXMC "
-        "LBXRDW LBXPLTSI LBXMPSI"
-    ),
-    "BIOPRO": (
-        "LBXSAL LBXSATSI LBXSASSI LBXSAPSI LBXSBU LBXSCA LBXSCR LBXSC3SI LBXSGTSI "
-        "LBXSIR LBXSLDSI LBXSPH LBXSTB LBXSTP LBXSUA LBXSNASI LBXSKSI LBXSCLSI LBXSGB"
-    ),
-    "BMX": "BMXWT BMXHT BMXBMI BMXLEG BMXARML BMXARMC BMXWAIST",
-    "BPX": "BPXPLS BPXSY1 BPXSY2 BPXSY3 BPXSY4 BPXDI1 BPXDI2 BPXDI3 BPXDI4",
-    "TCHOL": "LBXTC",
-    "HDL": "LBDHDD",
-    "TRIGLY": "LBXTR LBDLDL",
-    "GHB": "LBXGH",
-}
-
-
-def _cycle(root, suffix):
-    def read(panel):
-        df = pd.read_sas(root / f"{panel}_{suffix}.xpt").set_index("SEQN")
-        assert df.index.is_unique
-        return df.select_dtypes(include="number").mask(lambda x: x.abs() < 1e-30, 0)
-
-    panels = [read(name)[cols.split()] for name, cols in _PANELS.items()]
-    glucose = read("GLU")
-    fasting = glucose if suffix in "FGH" else read("FASTQX")
-    insulin = glucose if suffix in "FG" else read("INS")
-    m = pd.concat(
-        [*panels, glucose.WTSAF2YR, insulin.LBXIN, fasting.PHAFSTHR, fasting.PHAFSTMN], axis=1
-    )
-    minutes = m.PHAFSTHR * 60 + m.PHAFSTMN
-    keep = (
-        m.RIDAGEYR.ge(18)
-        & m.WTSAF2YR.gt(0)
-        & minutes.between(510, 1440, inclusive="left")
-        & m.LBXIN.gt(0)
-        & m.LBXGH.gt(0)
-        & m.LBXTR.notna()
-        & m.LBXWBCSI.notna()
-        & m.LBXSAL.notna()
-    )
-    return m.loc[keep].drop(columns=["WTSAF2YR", "LBXIN", "PHAFSTHR", "PHAFSTMN"])
-
-
-def _pressure_average(readings, *, diastolic):
-    """NHANES physician manual, section 3. Use only observed attempts."""
-    observed = readings.notna()
-    subsequent = readings.where(observed.cumsum(axis=1).gt(1))
-    average = subsequent.mean(axis=1).fillna(readings.mean(axis=1))
-    if diastolic:
-        mixed = readings.eq(0).any(axis=1) & readings.gt(0).any(axis=1)
-        average = average.mask(mixed, readings.where(readings.gt(0)).mean(axis=1))
-    return average
-
-
-def nhanes(root):
-    m = pd.concat(
-        [
-            _cycle(root, suffix).assign(cycle=str(year))
-            for suffix, year in zip("FGHIJ", range(2009, 2019, 2), strict=True)
-        ],
-        verify_integrity=True,
-    )
-    assert len(m) == 12112
-    y, groups = np.log(m.pop("LBXGH")), m.pop("cycle")
-    for field in ("BPXSY", "BPXDI"):
-        cols = [f"{field}{i}" for i in range(1, 5)]
-        m[field] = _pressure_average(m[cols], diastolic=field == "BPXDI")
-        m = m.drop(columns=cols)
-    m["DMDEDUC2"] = m.DMDEDUC2.replace({7: np.nan, 9: np.nan})
-    return _indicators(m, ["RIDRETH1", "DMDEDUC2"]), y, groups
+    groups = site_blocks(m.hospitalid, prefix="hospital_block")
+    return X, m.hospitaldischargestatus.eq("Expired").astype(int), groups

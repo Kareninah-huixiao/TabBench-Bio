@@ -21,12 +21,11 @@ from tabbench_bio.bio.loaders.clinical.ehr import (
     _admissions,
     _blood_pressure,
     _event_codes,
-    _hospital_blocks,
     _indicators,
     _last_labs,
-    _pressure_average,
+    site_blocks,
 )
-from tabbench_bio.bio.loaders.clinical.molecular import _survival
+from tabbench_bio.bio.loaders.clinical.molecular import _checkmate_blocks, _survival
 from tabbench_bio.bio.loaders.clinical.pdac import (
     _MANIFESTS,
     _deduplicate_counts,
@@ -51,10 +50,8 @@ EXPECTED = {
     "Clinical-DIVINE": (5789, 60, 1038),
     "Clinical-eICU": (1631, 587, 137),
     "Clinical-NAFLD-Fibrosis": (550, 15828, [107, 151, 137, 110, 45]),
-    "Clinical-4C-eGFR": (645, 77, None),
     "Clinical-RCC-OS24m": (720, 202, 380),
     "Clinical-GAinS-SRS1": (477, 2760, 271),
-    "Clinical-NHANES-HbA1c": (12112, 66, None),
 }
 
 
@@ -78,13 +75,14 @@ def test_original_roster_and_cache_identities_are_unchanged():
 def test_clinical_roster_is_a_second_modality_without_new_primary_categories():
     specs = [s for s in runnable_specs() if s.clinical]
     assert {s.bio_id for s in specs} == set(EXPECTED)
+    assert all(s.is_classification for s in specs)
     assert {s.fetch_id for s in specs} == RECIPES.keys()
     cfg = {
         "datasets_classification": [s.bio_id for s in specs if s.is_classification],
         "datasets_regression": [s.bio_id for s in specs if not s.is_classification],
     }
     rows = dataset_metadata({"grid": cfg})
-    assert len(rows) == len(specs) == 9
+    assert len(rows) == len(specs) == 7
     existing = {s.modalities[0] for s in runnable_specs() if not s.clinical}
     for name, (primary, secondary) in modality_memberships(rows).items():
         assert primary in existing and secondary == "Clinical"
@@ -291,9 +289,25 @@ def test_six_hour_landmark_tests_collection_and_revision_and_vital_order():
 
 def test_hospital_assignment_is_order_independent_and_preserves_whole_sites():
     sites = pd.Series([1, 1, 2, 3, 4, 5, 6, 6])
-    blocks = _hospital_blocks(sites)
+    blocks = site_blocks(sites, prefix="hospital_block")
     assert blocks.nunique() == 5 and blocks.groupby(sites).nunique().eq(1).all()
-    assert blocks.equals(_hospital_blocks(sites.iloc[::-1]).sort_index())
+    assert blocks.equals(site_blocks(sites.iloc[::-1], prefix="hospital_block").sort_index())
+
+
+def test_checkmate_keeps_centres_intact_and_balances_each_region():
+    sites = pd.Series(np.repeat(range(1, 11), 2))
+    patient = pd.Series([f"CA209025-{site}-{i}" for i, site in enumerate(sites, 1)])
+    # Interleave the codes so balancing by size alone would mix up the regional quotas.
+    region = sites.isin([5, 7, 8, 9, 10]).map({True: "A", False: "B"})
+    blocks = _checkmate_blocks(patient, region)
+    assert blocks.nunique() == 5 and blocks.groupby(sites).nunique().eq(1).all()
+    assert pd.crosstab(blocks, region).eq(2).all().all()
+    reversed_blocks = _checkmate_blocks(patient.iloc[::-1], region.iloc[::-1])
+    pd.testing.assert_series_equal(blocks, reversed_blocks.sort_index())
+    with pytest.raises(AssertionError, match="region"):
+        _checkmate_blocks(patient, region.mask(region.index == 0, "A"))
+    with pytest.raises(AssertionError, match="subject ID"):
+        _checkmate_blocks(patient.mask(patient.index == 0, "CA209025-1"), region)
 
 
 def test_full_paths_distinguish_repeated_leaf_names_and_absent_records():
@@ -308,17 +322,6 @@ def test_full_paths_distinguish_repeated_leaf_names_and_absent_records():
     assert codes["history_lung/multiple"].tolist() == [0, 1, 0, 0]
     assert codes["history_No Health Problems"].tolist() == [0, 0, 1, 0]
     assert codes.history_recorded.tolist() == [1, 1, 1, 0]
-
-
-def test_nhanes_averages_distinguish_missing_and_mixed_zero_readings():
-    readings = pd.DataFrame([[None, None], [0, 0], [75, 0], [0, 60, 80], [65, 75, 85], [None, 72]])
-    np.testing.assert_allclose(
-        _pressure_average(readings, diastolic=True), [np.nan, 0, 75, 70, 80, 72]
-    )
-    np.testing.assert_allclose(
-        _pressure_average(pd.DataFrame([[120, 110, 118], [None, 130, 120]]), diastolic=False),
-        [114, 120],
-    )
 
 
 @pytest.mark.parametrize("fold", [1, 4])
@@ -341,18 +344,6 @@ def test_grouped_regression_rejects_impossible_split():
         selection_split(
             frame, pd.Series([0] * 19 + [1]), {"seed": 1, "validation_fraction": 0.2}, False
         )
-
-
-def test_regression_redraw_only_when_no_group_can_be_held_out(tmp_path):
-    name = "Clinical-4C-eGFR"
-    bench = TabBenchBio([], [name], cache_dir=str(tmp_path), train_subsample=20, random_state=0)
-    frame = pd.DataFrame({"target": range(100)})
-    groups = pd.Series(0, index=frame.index)
-    groups.loc[frame.sample(n=20, random_state=0).index] = 1
-    bench._training_groups[name] = groups
-    draw = bench._subsample_train(frame, name + "_0")
-    assert draw.index.equals(frame.sample(n=20, random_state=1).index)
-    assert groups.loc[draw.index].value_counts().min() >= 2
 
 
 def test_small_training_draw_keeps_class_quotas_and_allows_grouped_tuning(tmp_path):
@@ -431,14 +422,20 @@ def test_clinical_release(name):
     assert not raw.X.duplicated().any()
     assert raw.groups.nunique() == 5 and raw.groups.notna().all()
     assert np.isfinite(raw.y).all() and not np.isinf(raw.X.to_numpy()).any()
-    if spec.fetch_id == "olink":
-        assert raw.X.isna().sum().sum() == 9 and raw.X.isna().any(axis=1).sum() == 5
-        assert not raw.X.eq(0).any().any() and raw.X.lt(0).any().any()
-    elif spec.fetch_id == "divine":
+    if spec.fetch_id == "divine":
         site_e = raw.X.loc[raw.groups.eq("Hospital E")]
         assert site_e[["frailty_No", "alcohol", "depression", "statins_pre"]].isna().all().all()
     elif spec.fetch_id == "eicu":
         assert set(raw.X.history_recorded) == set(raw.X.diagnosis_recorded) == {0, 1}
+    elif spec.fetch_id == "checkmate":
+        assert raw.groups.name == "site_proxy_block"
+        assert pd.crosstab(raw.groups, raw.y).to_numpy().tolist() == [
+            [71, 74],
+            [62, 82],
+            [68, 76],
+            [67, 77],
+            [72, 71],
+        ]
     elif spec.fetch_id == "gains":
         assert raw.X.isna().mean().le(0.5).sum() == 183
     elif spec.fetch_id in {"fibrosis", "pdac"}:
@@ -461,17 +458,13 @@ def test_clinical_release(name):
         "charlson_index",
         "analytics_available",
         "symptoms_days",
-        "LBXGH",
-        "LBXSGL",
-        "LBXGLU",
-        "LBXIN",
-        "LBXSOSSI",
-        "SEQN",
-        "WTSAF2YR",
         "patientunitstayid",
         "sample_id",
         "subject_id",
-        "raw_sample_nr",
+        "Subject ID",
+        "Region",
+        "Treatment",
+        "raw file name",
         "plate",
         spec.target,
         spec.group_column,
