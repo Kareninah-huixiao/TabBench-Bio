@@ -1,10 +1,10 @@
 # Clinical extension
 
-These ten research tasks contribute 24,470 rows to the registry. A row is an
+These nine research tasks contribute 23,409 rows to the registry. A row is an
 eligible observation in one task. The total makes no claim about unique people
 across studies. Each task has one original modality and a second label,
 **Clinical**. Use `--include-data-type Clinical` with `tabbench-bio run` to select
-all ten or `--exclude-data-type Clinical` to omit them. Explicit dataset lists
+all nine or `--exclude-data-type Clinical` to omit them. Explicit dataset lists
 still constrain the selection.
 
 To reproduce a run on the original 46 datasets, reuse its cell configurations,
@@ -15,7 +15,7 @@ types under a broader display name. For example, the CLI filter
 The dashboard also includes fingerprint datasets in that category.
 
 The clinical sampling retries and training-constant filter apply only to the
-new loaders. Including all 56 datasets changes the pool for aggregate rankings
+new loaders. Including all 55 datasets changes the pool for aggregate rankings
 even when every original fold score is identical. Compare the same roster for
 overall or per-modality Elo. Match hardware, thread counts and software
 versions as well. A tied nearest-neighbour distance, for example, can change
@@ -41,13 +41,12 @@ Binary counts refer to the positive class. Each row is held out once in five fol
 | `Clinical-DIVINE` | Other | 5,789 × 60 | In-hospital death (1,038) | Hospital |
 | `Clinical-eICU` | Other | 1,631 × 587 | In-hospital death (137) | Block of hospitals |
 | `Clinical-NAFLD-Fibrosis` | Gene expression | 550 × 15,828 | F0 to F4, five classes | Study |
-| `Clinical-Placenta-GA` | DNA methylation | 1,061 × 30,000 | Gestational weeks at delivery | Study |
 | `Clinical-4C-eGFR` | Other | 645 × 77 | Natural log of eGFR | Pair of plates |
 | `Clinical-RCC-OS24m` | Other | 720 × 202 | Death by month 24 (380) | Acquisition-order proxy |
 | `Clinical-GAinS-SRS1` | Other | 477 × 2,760 | SRS1 endotype (271) | Block of assay plates |
 | `Clinical-NHANES-HbA1c` | Other | 12,112 × 66 | Natural log of HbA1c in percent | Two-year survey cycle |
 
-The first six tasks measure transfer between studies or hospitals. The next
+The first five tasks measure transfer between studies or hospitals. The next
 three probe technical variation within a study. NHANES measures transfer between
 survey cycles in both temporal directions. These designs do not establish clinical
 utility, prospective performance, or generalization to an independent health system.
@@ -135,23 +134,6 @@ seven records with both steatosis grade 0 and fibrosis stage 0. This can
 remove one genuine case and narrow the F0 population.
 Explants and biopsy procedures can confound F4.
 
-**Placenta.** Combine [GSE307289](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307289)
-(492), [GSE71678](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE71678) (343),
-[GSE169598](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE169598) (96),
-[GSE100197](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE100197) (82)
-and [GSE98224](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE98224) (48).
-Remove Vancouver replicates and the shared plate, check for overlapping slide
-IDs, use the recorded gestational age and include Toronto's fractional weeks.
-Vancouver reports whole weeks. The other three series already include
-fractions. Toronto and Vancouver come from [one study](https://pubmed.ncbi.nlm.nih.gov/29092053/)
-and share upstream laboratory processing. Holding out a GEO series therefore
-does not guarantee independent preprocessing.
-The release spans 24 to 42.4 weeks. Rank Toronto CpG names by 64-bit BLAKE2b,
-intersect the first 65,000 with the other arrays and take the first 30,000
-shared probes. The exact panel was checked against GPL13534 chromosomes 1–22
-and is protected by a digest. Age range, pathology, label precision and upstream
-preprocessing differ between studies. This is a retrospective estimate at delivery.
-
 **4C.** Use QC-passing [4C serum Olink measurements from Bartolomaeus and colleagues](https://zenodo.org/records/20622389).
 Keep the 77 raw NPX columns, including negative and nonzero below-limit values.
 Nine exact zeros across five children match substitutions at half the maximum
@@ -221,7 +203,7 @@ GDC and ICGC manifests and verifies individual file checksums. It retains
 verified manifests in the private source cache for offline reassembly. Fresh
 builds still depend on the live APIs, including cBioPortal and Metabolomics
 Workbench. A changed release or response format can prevent a cold build.
-Keep the verified raw cache for reproducibility. All ten tasks disable redistribution
+Keep the verified raw cache for reproducibility. All nine tasks disable redistribution
 of source data. The DIVINE and 4C transformations above use releases under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
@@ -245,11 +227,11 @@ training data. These tasks also remove training-constant columns before random
 feature capping. Missing values then follow each model's configured policy.
 
 The local integration check used Python 3.13, pandas 2.3.3 and NumPy 2.4.6.
-At the 2,000-feature cap and 20 training rows, the CLI produced 105
-classification and 45 regression scores across DUMMY, LR and LR-TUNED. The
-three models agreed on the held-out target digest for every fold. All 50
-tuning records used grouped validation and completed the seven-candidate grid.
-REALMLP and TABM each completed placenta folds 1 and 4 at that cap and budget.
+At the 2,000-feature cap and 20 training rows, the nine retained tasks
+contributed 105 classification and 30 regression scores across DUMMY, LR
+and LR-TUNED. The three models agreed on the held-out target digest for
+every fold. All 45 tuning runs used grouped validation and completed the
+seven-candidate grid.
 
 ## Replay of the original 46 datasets
 
@@ -286,13 +268,12 @@ are better. RMSE is in target units, including log units where shown.
 | DIVINE | Macro-F1 | 0.4492 | 0.5548 |
 | eICU | Macro-F1 | 0.4780 | 0.4780 |
 | Fibrosis | Macro-F1 | 0.0758 | 0.2147 |
-| Placenta | RMSE, weeks | 3.1955 | 2.5666 |
 | 4C | RMSE, log eGFR | 0.3797 | 0.2645 |
 | CheckMate | Macro-F1 | 0.3453 | 0.6339 |
 | GAinS | Macro-F1 | 0.3605 | 0.6614 |
 | NHANES | RMSE, log HbA1c | 0.1545 | 0.1467 |
 
-Three results warrant particular care before interpreting a ranking.
+Two results warrant particular care before interpreting a ranking.
 
 - **eICU** had zero positive RF predictions at 100 training rows despite a mean
   AUROC of 0.704. Full training folds gave one positive prediction in total
@@ -302,8 +283,6 @@ Three results warrant particular care before interpreting a ranking.
   DIVINE, eICU and CheckMate, missingness alone gave 0.508, 0.545 and 0.471.
   Run this check after training-only column filtering, replacing features by
   their missing-value masks while retaining the original target.
-- **Placenta** had a mean fold R² of −0.223, with two negative folds. Report
-  study-specific errors because the mean RMSE hides substantial variation.
 
 These checks establish reproducible benchmark inputs and expose limitations.
 They do not constitute a full model sweep or clinical validation.

@@ -51,7 +51,7 @@ def _job_shards(
 ) -> list[tuple[int | None, int, int]]:
     """Return ``(seed_index, num_shards, shard_index)`` slices that fit inside 24h SLURM walls."""
     if model_key == "AUTOGLUON" or n_train is None or n_train >= 500:
-        # Four shards keep all 56 datasets within the 18-split wall-time margin.
+        # Four shards keep the full roster within the 18-split wall-time margin.
         return [
             (seed_index, 4, shard_index)
             for seed_index in range(cv_folds)

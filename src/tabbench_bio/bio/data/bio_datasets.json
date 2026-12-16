@@ -1033,57 +1033,6 @@
     }
   },
   {
-    "bio_id": "Clinical-Placenta-GA",
-    "display_name": "Gestational age from placental methylation",
-    "source": "clinical",
-    "fetch_id": "placenta",
-    "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE98224",
-    "citation": "GEO GSE98224, GSE100197, GSE71678, GSE169598 and GSE307289.",
-    "data_type": "DNA Methylation",
-    "clinical": true,
-    "target": "gestational_weeks",
-    "problem_type": "regression",
-    "group_column": "study",
-    "enabled": true,
-    "redistributable": false,
-    "license": "NCBI GEO and individual submitter terms",
-    "description": "Placental DNA methylation measured at delivery is used to estimate recorded gestational age in weeks across five studies using 450K or EPIC arrays.",
-    "notes": "Retrospective estimate. Removes Vancouver replicates and the shared plate. Toronto and Vancouver share upstream processing. Age range, pathology and label precision differ across cohorts.",
-    "source_max_features": 30000,
-    "download_files": {
-      "GSE100197_series_matrix.txt.gz": {
-        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE100nnn/GSE100197/matrix/GSE100197_series_matrix.txt.gz",
-        "checksum": "47c2e11e263b815226d4bd7a6d7929464bcd7c8c2fe716e4354ebb34ba7431ae",
-        "algorithm": "sha256"
-      },
-      "GSE169598_series_matrix.txt.gz": {
-        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE169nnn/GSE169598/matrix/GSE169598_series_matrix.txt.gz",
-        "checksum": "7fd20e6b8b82b6d7dfd47e80c1e9e50942224324923c16a8d683fdca6d9d211c",
-        "algorithm": "sha256"
-      },
-      "GSE307289_processed_betas.csv.gz": {
-        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE307nnn/GSE307289/suppl/GSE307289_processed_betas.csv.gz",
-        "checksum": "7bea631546fb9b272264fa92e8a6c778ef69ce116e2593bd16d8a6682ef30c8b",
-        "algorithm": "sha256"
-      },
-      "GSE307289_series_matrix.txt.gz": {
-        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE307nnn/GSE307289/matrix/GSE307289_series_matrix.txt.gz",
-        "checksum": "d00af6731214d91bb3c34fd97a03263d47c7c4a4e8d8f6ec96115d69dc104c2b",
-        "algorithm": "sha256"
-      },
-      "GSE71678_series_matrix.txt.gz": {
-        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE71nnn/GSE71678/matrix/GSE71678_series_matrix.txt.gz",
-        "checksum": "fe4f728549b9fb3e5d7c6c857042161f8f1a6d4320244558738751c628289449",
-        "algorithm": "sha256"
-      },
-      "GSE98224-GPL13534_series_matrix.txt.gz": {
-        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE98nnn/GSE98224/matrix/GSE98224-GPL13534_series_matrix.txt.gz",
-        "checksum": "7e26614bd8cf381504285717fbde6a8178688c54a18faff7265e9e6b7d523dc0",
-        "algorithm": "sha256"
-      }
-    }
-  },
-  {
     "bio_id": "Clinical-4C-eGFR",
     "display_name": "4C pediatric kidney function",
     "source": "clinical",

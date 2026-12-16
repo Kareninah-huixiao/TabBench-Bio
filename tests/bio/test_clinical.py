@@ -35,7 +35,6 @@ from tabbench_bio.bio.loaders.clinical.pdac import (
     _verify,
 )
 from tabbench_bio.bio.loaders.clinical.tissue import (
-    _betas,
     expression_panel,
     gene_map,
     geo_metadata,
@@ -52,7 +51,6 @@ EXPECTED = {
     "Clinical-DIVINE": (5789, 60, 1038),
     "Clinical-eICU": (1631, 587, 137),
     "Clinical-NAFLD-Fibrosis": (550, 15828, [107, 151, 137, 110, 45]),
-    "Clinical-Placenta-GA": (1061, 30000, None),
     "Clinical-4C-eGFR": (645, 77, None),
     "Clinical-RCC-OS24m": (720, 202, 380),
     "Clinical-GAinS-SRS1": (477, 2760, 271),
@@ -86,7 +84,7 @@ def test_clinical_roster_is_a_second_modality_without_new_primary_categories():
         "datasets_regression": [s.bio_id for s in specs if not s.is_classification],
     }
     rows = dataset_metadata({"grid": cfg})
-    assert len(rows) == len(specs) == 10
+    assert len(rows) == len(specs) == 9
     existing = {s.modalities[0] for s in runnable_specs() if not s.clinical}
     for name, (primary, secondary) in modality_memberships(rows).items():
         assert primary in existing and secondary == "Clinical"
@@ -242,15 +240,6 @@ def test_gene_map_drops_ambiguous_withdrawn_and_empty_ids_before_coding_filter(t
     assert gene_map(tmp_path, "ensembl_gene_id", coding=True).to_dict() == {"unique": "C"}
 
 
-def test_beta_matching_by_sample_not_order_and_missing_values_retained(tmp_path):
-    path = tmp_path / "series_matrix.txt.gz"
-    with gzip.open(path, "wt") as f:
-        f.write('!series_matrix_table_begin\n"ID_REF"\t"B"\t"A"\n"cg1"\t0.4\tNA\n"cg2"\t0.3\t0.1\n')
-    X = _betas(path, ["A", "B"], {"cg1"})
-    assert X.columns.tolist() == ["cg1"]
-    assert np.isnan(X.iloc[0, 0]) and X.iloc[1, 0] == pytest.approx(0.4)
-
-
 def test_mortality_contradiction_can_be_in_a_later_icu_stay():
     patient = pd.DataFrame(
         {
@@ -333,22 +322,10 @@ def test_nhanes_averages_distinguish_missing_and_mixed_zero_readings():
 
 
 @pytest.mark.parametrize("fold", [1, 4])
-def test_placenta_small_regression_holdout_retries_singleton_study(tmp_path, fold):
-    name = "Clinical-Placenta-GA"
-    studies = np.repeat(
-        ["GSE98224", "GSE100197", "GSE71678", "GSE169598", "GSE307289"], [48, 82, 343, 96, 492]
-    )
-    groups = pd.Series(np.random.default_rng(42).permutation(studies))
-    bench = TabBenchBio(
-        [], [name], cache_dir=str(tmp_path), cv_folds=5, random_state=fold, train_subsample=20
-    )
-    frame = pd.DataFrame({"target": np.arange(len(groups), dtype=float)})
-    train, _ = bench._split(frame, name, SimpleNamespace(groups=groups.to_numpy()))
-    bench._training_groups[name] = groups
-    sample = bench._subsample_train(train, name + "_0")
-    assert sample.index.equals(train.sample(n=20, random_state=fold).index)
-    g = groups.loc[sample.index]
-    assert g.value_counts().min() == 1
+def test_small_grouped_regression_holdout_retries_singleton_group(fold):
+    # The first draw for these seeds holds out group 3 or 0, each with a single row.
+    g = pd.Series(np.repeat([0, 1, 2, 3], [1, 8, 10, 1]))
+    sample = pd.DataFrame({"target": np.arange(len(g), dtype=float)})
     spec = {"validation_fraction": 0.2, "seed": fold}
     inner, valid = selection_split(sample, g, spec, False)
     assert min(len(inner), len(valid)) >= 2
@@ -367,7 +344,7 @@ def test_grouped_regression_rejects_impossible_split():
 
 
 def test_regression_redraw_only_when_no_group_can_be_held_out(tmp_path):
-    name = "Clinical-Placenta-GA"
+    name = "Clinical-4C-eGFR"
     bench = TabBenchBio([], [name], cache_dir=str(tmp_path), train_subsample=20, random_state=0)
     frame = pd.DataFrame({"target": range(100)})
     groups = pd.Series(0, index=frame.index)
@@ -464,7 +441,7 @@ def test_clinical_release(name):
         assert set(raw.X.history_recorded) == set(raw.X.diagnosis_recorded) == {0, 1}
     elif spec.fetch_id == "gains":
         assert raw.X.isna().mean().le(0.5).sum() == 183
-    elif spec.fetch_id in {"fibrosis", "pdac", "placenta"}:
+    elif spec.fetch_id in {"fibrosis", "pdac"}:
         # A screen for near-identical tissue profiles, not an identity guarantee.
         between = raw.groups.to_numpy()[:, None] != raw.groups.to_numpy()
         assert np.corrcoef(raw.X.fillna(0).to_numpy())[between].max() < 0.99

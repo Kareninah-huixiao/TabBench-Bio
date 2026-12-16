@@ -1,4 +1,4 @@
-"""Fetch the ten clinical tasks from their original public releases."""
+"""Fetch the clinical tasks from their original public releases."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from tabbench_bio.io_utils import download_file
 from .ehr import divine, eicu, nhanes
 from .molecular import checkmate, crc, gains, olink
 from .pdac import pdac
-from .tissue import fibrosis, placenta
+from .tissue import fibrosis
 
 # Each cohort has one endpoint and one prespecified five-way partition.
 RECIPES = {
@@ -24,7 +24,6 @@ RECIPES = {
     "divine": (divine, "exitus", "binary", "hospital"),
     "eicu": (eicu, "hospital_death", "binary", "hospital_block"),
     "fibrosis": (fibrosis, "fibrosis_stage", "multiclass", "study"),
-    "placenta": (placenta, "gestational_weeks", "regression", "study"),
     "olink": (olink, "log_egfr", "regression", "plate_pair"),
     "checkmate": (checkmate, "death_24m", "binary", "acquisition_block"),
     "gains": (gains, "srs1", "binary", "plate_block"),

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import csv
 import gzip
-import hashlib
 import tarfile
 from pathlib import Path
 
@@ -26,9 +25,6 @@ def geo_metadata(path):
                 name = "gsm" if key == "!Sample_geo_accession" else "title"
                 assert name not in fields
                 fields[name] = values
-            elif key == "!Sample_supplementary_file":
-                # Red and green IDAT filenames carry the same slide identifier.
-                fields.setdefault("idat", values)
             elif key == "!Sample_characteristics_ch1":
                 characteristics.append(values)
     # GEO can reorder fields between samples within the same series.
@@ -40,7 +36,7 @@ def geo_metadata(path):
                 continue
             name, sep, content = value.partition(":")
             name = name.strip().lower()
-            assert sep and name and name not in {"gsm", "title", "idat"}, value
+            assert sep and name and name not in {"gsm", "title"}, value
             if name not in fields:
                 fields[name] = [None] * n
             assert fields[name][i] in (None, content.strip()), f"Conflicting GEO field: {name}"
@@ -138,86 +134,3 @@ def fibrosis(root):
         X = counts.groupby(symbols).sum().T
         parts[study] = X, m["fibrosis stage"].astype(int)
     return expression_panel(parts)
-
-
-def _probe_rank(name):
-    return hashlib.blake2b(name.encode(), digest_size=8).digest()
-
-
-def _betas(path, samples, candidates):
-    """Stream only the identifier-selected CpGs, never ranking on measurements."""
-    series = "series_matrix" in path.name
-    sep = "\t" if series else ","
-    rows = {}
-    with gzip.open(path, "rt", encoding="utf-8") as stream:
-        if series:
-            for line in stream:
-                if line.startswith("!series_matrix_table_begin"):
-                    break
-        header = next(csv.reader([next(stream)], delimiter=sep))[1:]
-        assert len(set(header)) == len(header) and set(samples) <= set(header)
-        for line in stream:
-            probe, _, content = line.partition(sep)
-            probe = probe.strip('"')
-            if probe in candidates:
-                assert probe not in rows
-                values = content.rstrip("\r\n").split(sep)
-                rows[probe] = np.asarray(
-                    [v if v not in {"NA", "null", ""} else np.nan for v in values], dtype="float32"
-                )
-    return pd.DataFrame(rows, index=header).loc[samples]
-
-
-def placenta(root):
-    toronto = root / "GSE98224-GPL13534_series_matrix.txt.gz"
-    with gzip.open(toronto, "rt", encoding="utf-8") as stream:
-        probes = [
-            line.split("\t", 1)[0].strip('"') for line in stream if line.startswith(('"cg', "cg"))
-        ]
-    candidates = set(sorted(probes, key=_probe_rank)[:65000])
-    parts, targets, groups = [], [], []
-    seen_slides = set()
-    for study, field in {
-        "GSE98224": "ga week",
-        "GSE100197": "gestational age",
-        "GSE71678": "gestational age",
-        "GSE169598": "gestational age weeks",
-        "GSE307289": "ga",
-    }.items():
-        path = toronto if study == "GSE98224" else root / f"{study}_series_matrix.txt.gz"
-        m = geo_metadata(path)
-        if study == "GSE100197":
-            m = m.loc[m["pathology group"].ne("REPLICATE") & m["450k plate"].ne("WG0022048-MSA4")]
-            subjects = m["subject id"].str.replace(r"r\d*$", "", regex=True)
-            assert len(m) == 82 and subjects.notna().all() and subjects.is_unique
-        assert m[field].notna().all()
-        m = m.loc[m[field].ne("NA")]
-        y = m[field].astype(float)
-        if study == "GSE98224":
-            days = m["ga day"].astype(int)
-            assert days.between(0, 6).all()
-            y += days / 7
-        assert y.between(20, 45).all()
-        if study == "GSE307289":
-            slides = m.sentrix_id
-            samples = slides + "_" + m.sentrix_position
-            path = root / "GSE307289_processed_betas.csv.gz"
-        else:
-            slides = m.idat.str.extract(r"_(\d+)_R\d+C\d+", expand=False)
-            samples = m.index
-        assert samples.is_unique and slides.notna().all() and seen_slides.isdisjoint(slides)
-        seen_slides.update(slides)
-        frame = _betas(path, samples, candidates)
-        frame.index = m.index
-        candidates.intersection_update(frame.columns)
-        parts.append(frame)
-        targets.append(y)
-        groups.append(pd.Series(study, index=m.index))
-    panel = sorted(candidates, key=_probe_rank)[:30000]
-    # This exact identifier list was checked against GPL13534, chromosomes 1–22.
-    digest = hashlib.sha256("\n".join(panel).encode()).hexdigest()
-    assert digest == "70cf10d838e4d65e74ffd29551ce9fbc1f87645288bbd804c883a6eae3058f86"
-    X = pd.concat([frame[panel] for frame in parts], verify_integrity=True)
-    assert X.shape == (1061, 30000)
-    assert not ((X < 0) | (X > 1)).any().any()
-    return X, pd.concat(targets), pd.concat(groups)
