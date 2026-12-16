@@ -1,4 +1,4 @@
-"""Pancreatic tumour RNA-seq and all-cause mortality by day 365 from diagnosis."""
+"""Retrospective classification of death by day 365 from diagnosis using pancreatic tumour RNA."""
 
 from __future__ import annotations
 

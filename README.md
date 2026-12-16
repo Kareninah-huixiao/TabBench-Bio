@@ -5,7 +5,7 @@
 TabBench-Bio benchmarks machine learning on biological tables, from high-dimensional
 gene-expression and methylation data to hospital records. It downloads datasets, fixes the
 train/test splits, fits models and ranks their predictions using fold-level Elo.
-The full configuration covers 41 classification and 13 regression datasets.
+The full configuration covers 40 classification and 13 regression datasets.
 The [clinical extension](CLINICAL.md) contributes eight of the classification tasks,
 each with five prespecified groups.
 Clinical is a separate filter alongside the original modalities. Each clinical task appears

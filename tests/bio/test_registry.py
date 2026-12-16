@@ -110,6 +110,7 @@ def test_target_check_counts_only_observed_labels_and_preserves_numeric_regressi
         "TCGA-TCGA-BRCA_Gene-Expression-Quantification",
         "TCGA-TCGA-HNSC_Gene-Expression-Quantification",
         "MGYS00005285",
+        "MGYS00005380",
     ],
 )
 def test_retired_endpoint_is_listed_but_not_runnable(dataset):

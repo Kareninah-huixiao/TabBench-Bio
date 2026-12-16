@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 
-def geo_metadata(path, *, channel=1):
+def geo_metadata(path):
     with gzip.open(path, "rt", encoding="utf-8") as stream:
         fields = {}
         characteristics = []
@@ -25,7 +25,7 @@ def geo_metadata(path, *, channel=1):
                 name = "gsm" if key == "!Sample_geo_accession" else "title"
                 assert name not in fields
                 fields[name] = values
-            elif key == f"!Sample_characteristics_ch{channel}":
+            elif key == "!Sample_characteristics_ch1":
                 characteristics.append(values)
     # GEO can reorder fields between samples within the same series.
     n = len(fields["gsm"])

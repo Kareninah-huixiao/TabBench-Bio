@@ -52,13 +52,13 @@ EXPECTED = {
     "Clinical-NAFLD-Fibrosis": (550, 15828, [107, 151, 137, 110, 45]),
     "Clinical-RCC-OS24m": (720, 202, 380),
     "Clinical-GAinS-SRS1": (477, 2760, 271),
-    "Clinical-Breast-pCR": (1007, 12000, 227),
+    "Clinical-Breast-pCR": (971, 12502, 222),
 }
 
 
-def test_original_roster_and_cache_identities_are_unchanged():
-    # Snapshot from 54ecf23, before the clinical extension. Include task and
-    # iteration order as well as the raw cache and TCGA alignment identities.
+def test_remaining_original_datasets_keep_their_order_and_cache_identities():
+    # Snapshot from 54ecf23 excluding only the retired MGYS00005380.
+    # Include task order, raw cache and TCGA alignment identities.
     roster = [
         [
             (name, spec_fingerprint(get_spec(name)), sample_order_fingerprint(name))
@@ -67,9 +67,9 @@ def test_original_roster_and_cache_identities_are_unchanged():
         ]
         for task in ("classification", "regression")
     ]
-    assert [len(names) for names in roster] == [33, 13]
+    assert [len(names) for names in roster] == [32, 13]
     assert hashlib.sha256(json.dumps(roster).encode()).hexdigest() == (
-        "f2d879db3a5cb7aef273cf8a0d11fd2e6130145b16b3e29aa5ada367c5169cd0"
+        "bf0d6118019c24b93fd221b55763b1de91da18aa415e1b07fe59ba77ba307c3a"
     )
 
 
@@ -442,22 +442,20 @@ def test_clinical_release(name):
     elif spec.fetch_id == "breast_pcr":
         assert pd.crosstab(raw.groups, raw.y).to_dict("index") == {
             "GSE16446": {0: 98, 1: 16},
-            "GSE22226": {0: 92, 1: 32},
             "GSE25066": {0: 324, 1: 85},
             "GSE32646": {0: 88, 1: 27},
             "GSE41998": {0: 178, 1: 67},
+            "GSE66305": {0: 61, 1: 27},
         }
         assert raw.X.columns.str.fullmatch(r"Entrez_[1-9][0-9]*").all()
-        missing = raw.X.isna().sum(axis=1)
-        assert missing.sum() == 2887 and missing.max() == 2479
-        assert set(raw.groups[missing.gt(0)]) == {"GSE22226"}
-        observed = p - missing
-        np.testing.assert_allclose(raw.X.mean(axis=1), (observed + 1) / (2 * observed), atol=1e-6)
+        ranks = raw.X.to_numpy()
+        assert np.isfinite(ranks).all()
+        # Accumulate all 12,502 float32 ranks in double precision.
+        np.testing.assert_allclose(ranks.mean(axis=1, dtype=np.float64), (p + 1) / (2 * p))
     if spec.fetch_id in {"fibrosis", "pdac", "breast_pcr"}:
         # A screen for near-identical tissue profiles, not an identity guarantee.
         between = raw.groups.to_numpy()[:, None] != raw.groups.to_numpy()
-        fill = 0.5 if spec.fetch_id == "breast_pcr" else 0
-        assert np.corrcoef(raw.X.fillna(fill).to_numpy())[between].max() < 0.99
+        assert np.corrcoef(raw.X.fillna(0).to_numpy())[between].max() < 0.99
     if spec.problem_type == "binary":
         assert raw.y.sum() == labels
     elif spec.problem_type == "multiclass":

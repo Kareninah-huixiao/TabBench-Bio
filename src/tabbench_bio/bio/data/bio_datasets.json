@@ -287,9 +287,9 @@
     "data_type": "Metagenomic Functional Profile",
     "target": "isolation source",
     "problem_type": "binary",
-    "enabled": true,
+    "enabled": false,
     "license": "Public",
-    "notes": "MGnify IPR functional profile. Target metadata field 'isolation source', 2 classes. HDLSS (264x16690).",
+    "notes": "Retired to avoid counting the same cohort twice. All 250 unique samples and all 63 participants are also in MGYS00001056, which covers three body sites.",
     "description": "Assembled Human Microbiome Project sequences from samples collected across several body sites in healthy adults. The benchmark uses MGnify InterPro functional-abundance profiles to predict each sample's recorded isolation source."
   },
   {
@@ -778,7 +778,7 @@
   },
   {
     "bio_id": "Clinical-PDAC-OS1y",
-    "display_name": "Pancreatic cancer mortality by one year",
+    "display_name": "One-year mortality in pancreatic cancer (retrospective)",
     "source": "clinical",
     "fetch_id": "pdac",
     "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE79668",
@@ -791,8 +791,8 @@
     "enabled": true,
     "redistributable": false,
     "license": "GDC, ICGC, cBioPortal and GEO source terms",
-    "description": "Primary pancreatic tumour RNA sequencing from five cohorts is used to classify death within 365 days of diagnosis. The benchmark holds out one cohort at a time.",
-    "notes": "Broad histology. ICGC excludes known collection beyond 90 days and prior chemotherapy or radiation. A negative confirmation requires an invasive histology. Timing can be unknown. Canadian microdissection and flow sorting affect composition. The Kirby time origin is unverified.",
+    "description": "This retrospective task uses primary pancreatic tumour RNA from five cohorts to classify death within 365 days of diagnosis. Tissue collection can occur later, so the results cannot establish predictive performance at diagnosis.",
+    "notes": "Broad pancreatic cancer histologies. ICGC excludes known collection outside days 0–90 and prior chemotherapy or radiation. Missing collection intervals remain eligible. Canadian microdissection and flow sorting affect composition. Kirby et al. measure survival from diagnosis (doi:10.1016/j.molonc.2016.05.004).",
     "download_files": {
       "hgnc.txt": {
         "url": "https://storage.googleapis.com/public-download-files/hgnc/archive/archive/monthly/tsv/hgnc_complete_set_2026-12-04.txt",
@@ -1092,8 +1092,8 @@
     "display_name": "Breast cancer response to neoadjuvant chemotherapy",
     "source": "clinical",
     "fetch_id": "breast_pcr",
-    "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE22226",
-    "citation": "NCBI GEO GSE16446, GSE22226 (GPL1708), GSE25066, GSE32646 and GSE41998. Cohort overlap described by Chiu (2026), doi:10.1093/bioadv/vbag300.",
+    "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE66305",
+    "citation": "NCBI GEO GSE16446, GSE25066, GSE32646, GSE41998 and GSE66305 (CHER-LOB, PMID 26245675).",
     "data_type": "Gene Expression",
     "clinical": true,
     "target": "pcr",
@@ -1103,16 +1103,11 @@
     "redistributable": false,
     "license": "NCBI GEO and individual submitter terms",
     "description": "Pretreatment tumour gene expression predicts study-reported pathological complete response at surgery after neoadjuvant chemotherapy. Each fold holds out one of five GEO series.",
-    "notes": "Exclude all I-SPY participants from GSE25066. Collapse repeated specimen profiles in GSE41998. Rank the 12,000 shared genes within each sample. Regimens, platforms and pathology assessment vary by study.",
+    "notes": "Exclude all I-SPY participants from GSE25066. Collapse repeated specimen profiles in GSE41998. Rank the 12,502 shared genes within each sample. CHER-LOB includes only HER2-positive tumours treated with chemotherapy plus HER2-targeted therapy. Case mix, regimens and pathology assessment vary by study.",
     "download_files": {
       "GSE16446.gz": {
         "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE16nnn/GSE16446/matrix/GSE16446_series_matrix.txt.gz",
         "checksum": "086d99bc794056a9a59081b3777468774fb1fe4f0a11ed7eb93f9e851180ba2b",
-        "algorithm": "sha256"
-      },
-      "GSE22226.gz": {
-        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE22nnn/GSE22226/matrix/GSE22226-GPL1708_series_matrix.txt.gz",
-        "checksum": "8f813e702fbdc842bf99d71b7e4eb069ace5be7baa45fc343d066bc0c429f98a",
         "algorithm": "sha256"
       },
       "GSE25066.gz": {
@@ -1130,6 +1125,11 @@
         "checksum": "2199e27f41415f4089f97c77c6d38d0c71cbcc6fe464c7bf9d771eb25b2ea4c2",
         "algorithm": "sha256"
       },
+      "GSE66305.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE66nnn/GSE66305/matrix/GSE66305_series_matrix.txt.gz",
+        "checksum": "58385d517e9e2cb7432feea2610103e7bf0ac5c6f4878f0c90574251eff3d24d",
+        "algorithm": "sha256"
+      },
       "GPL96.gz": {
         "url": "https://ftp.ncbi.nlm.nih.gov/geo/platforms/GPLnnn/GPL96/annot/GPL96.annot.gz",
         "checksum": "88e0b22362bac779eb220b3b185c80faa6510a92b9358eaad159a561ab4351c4",
@@ -1143,11 +1143,6 @@
       "GPL571.gz": {
         "url": "https://ftp.ncbi.nlm.nih.gov/geo/platforms/GPLnnn/GPL571/annot/GPL571.annot.gz",
         "checksum": "9f5a482f9f3d478b47fc80124600319e569f1e9ab447f3f256d61b1fbacce4fa",
-        "algorithm": "sha256"
-      },
-      "GPL1708.gz": {
-        "url": "https://ftp.ncbi.nlm.nih.gov/geo/platforms/GPL1nnn/GPL1708/annot/GPL1708.annot.gz",
-        "checksum": "f166472815e25b8a2ee783b004b815d23614eb70b8129e579fb02b24eed71f8c",
         "algorithm": "sha256"
       }
     }

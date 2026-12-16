@@ -12,10 +12,10 @@ from .tissue import geo_metadata
 # Platform, deposited pCR field, negative, positive and unreported codes.
 _STUDIES = {
     "GSE16446": ("GPL570", "pcr", "0", "1", "NA"),
-    "GSE22226": ("GPL1708", "pathological complete response (pcr)", "No", "Yes", "N/A"),
     "GSE25066": ("GPL96", "pathologic_response_pcr_rd", "RD", "pCR", "NA"),
     "GSE32646": ("GPL570", "pathologic response pcr ncr", "nCR", "pCR", None),
     "GSE41998": ("GPL571", "pcr", "No", "Yes", "0"),
+    "GSE66305": ("GPL570", "pcr (1=yes)", "0", "1", None),
 }
 
 
@@ -25,18 +25,17 @@ def _responses(study, m):
     assert set(calls.dropna()) <= {negative, positive, missing}, f"Unknown pCR code in {study}"
     y = calls.map({negative: 0, positive: 1})
     assert m.title.is_unique and m.title.notna().all()
-    if study == "GSE22226":
-        ids = m.loc[y.notna(), "i-spy id"]
-        assert ids.is_unique and ids.notna().all()
-        assert y.eq(1).equals(m["rcb class"].eq("0=RCB index 0"))
-    elif study == "GSE25066":
-        # Exclude the entire I-SPY cohort, including participants absent from GPL1708.
+    if study == "GSE25066":
+        # Keep I-SPY out of the pooled series as well as the standalone cohorts.
         assert m["sample id"].is_unique and m["sample id"].notna().all()
         assert set(m.source) <= {"ISPY", "MDACC", "LBJ/IN/GEI", "USO"}
         y = y.loc[m.source.ne("ISPY")]
     elif study == "GSE41998":
         # pcrrcb1 also counts minimal residual disease. Only pcr defines the target.
         assert m.loc[y.eq(1), "pcrrcb1"].eq("Yes").all()
+    elif study == "GSE66305":
+        assert m["disease state"].eq("HER2-positive breast cancer").all()
+        assert y.notna().all(), "Missing CHER-LOB pCR call"
     return y.dropna().astype(int)
 
 
@@ -62,8 +61,7 @@ def _collapse_specimens(X, y, specimens):
 
 def _cohort(root, study):
     path = root / f"{study}.gz"
-    # In I-SPY channel 1 is the reference and channel 2 is the tumour.
-    m = geo_metadata(path, channel=2 if study == "GSE22226" else 1)
+    m = geo_metadata(path)
     y = _responses(study, m)
     probes = pd.read_csv(path, sep="\t", comment="!", index_col="ID_REF")
     assert probes.index.is_unique and probes.columns.equals(m.index), "Misaligned GEO matrix"
@@ -86,6 +84,6 @@ def breast_pcr(root):
 
     # Compare relative expression within a specimen across different array scales.
     panel = pd.concat(frames, join="inner", verify_integrity=True).sort_index(axis=1)
-    assert panel.shape == (1007, 12000) and not np.isinf(panel.to_numpy()).any()
+    assert panel.shape == (971, 12502) and np.isfinite(panel.to_numpy()).all()
     X = panel.rank(axis=1, pct=True).add_prefix("Entrez_")
     return X, pd.concat(labels), pd.concat(groups)
