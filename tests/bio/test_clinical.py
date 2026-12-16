@@ -52,6 +52,7 @@ EXPECTED = {
     "Clinical-NAFLD-Fibrosis": (550, 15828, [107, 151, 137, 110, 45]),
     "Clinical-RCC-OS24m": (720, 202, 380),
     "Clinical-GAinS-SRS1": (477, 2760, 271),
+    "Clinical-Breast-pCR": (1007, 12000, 227),
 }
 
 
@@ -82,7 +83,7 @@ def test_clinical_roster_is_a_second_modality_without_new_primary_categories():
         "datasets_regression": [s.bio_id for s in specs if not s.is_classification],
     }
     rows = dataset_metadata({"grid": cfg})
-    assert len(rows) == len(specs) == 7
+    assert len(rows) == len(specs) == 8
     existing = {s.modalities[0] for s in runnable_specs() if not s.clinical}
     for name, (primary, secondary) in modality_memberships(rows).items():
         assert primary in existing and secondary == "Clinical"
@@ -438,10 +439,25 @@ def test_clinical_release(name):
         ]
     elif spec.fetch_id == "gains":
         assert raw.X.isna().mean().le(0.5).sum() == 183
-    elif spec.fetch_id in {"fibrosis", "pdac"}:
+    elif spec.fetch_id == "breast_pcr":
+        assert pd.crosstab(raw.groups, raw.y).to_dict("index") == {
+            "GSE16446": {0: 98, 1: 16},
+            "GSE22226": {0: 92, 1: 32},
+            "GSE25066": {0: 324, 1: 85},
+            "GSE32646": {0: 88, 1: 27},
+            "GSE41998": {0: 178, 1: 67},
+        }
+        assert raw.X.columns.str.fullmatch(r"Entrez_[1-9][0-9]*").all()
+        missing = raw.X.isna().sum(axis=1)
+        assert missing.sum() == 2887 and missing.max() == 2479
+        assert set(raw.groups[missing.gt(0)]) == {"GSE22226"}
+        observed = p - missing
+        np.testing.assert_allclose(raw.X.mean(axis=1), (observed + 1) / (2 * observed), atol=1e-6)
+    if spec.fetch_id in {"fibrosis", "pdac", "breast_pcr"}:
         # A screen for near-identical tissue profiles, not an identity guarantee.
         between = raw.groups.to_numpy()[:, None] != raw.groups.to_numpy()
-        assert np.corrcoef(raw.X.fillna(0).to_numpy())[between].max() < 0.99
+        fill = 0.5 if spec.fetch_id == "breast_pcr" else 0
+        assert np.corrcoef(raw.X.fillna(fill).to_numpy())[between].max() < 0.99
     if spec.problem_type == "binary":
         assert raw.y.sum() == labels
     elif spec.problem_type == "multiclass":

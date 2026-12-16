@@ -1,10 +1,10 @@
 # Clinical extension
 
-These seven classification tasks contribute 10,652 rows to the registry. A row is an
+These eight classification tasks contribute 11,659 rows to the registry. A row is an
 eligible observation in one task. The total makes no claim about unique people
 across studies. Each task has one original modality and a second label,
 **Clinical**. Use `--include-data-type Clinical` with `tabbench-bio run` to select
-all seven or `--exclude-data-type Clinical` to omit them. Explicit dataset lists
+all eight or `--exclude-data-type Clinical` to omit them. Explicit dataset lists
 still constrain the selection.
 
 To reproduce a run on the original 46 datasets, reuse its cell configurations,
@@ -15,7 +15,7 @@ types under a broader display name. For example, the CLI filter
 The dashboard also includes fingerprint datasets in that category.
 
 The clinical sampling retries and training-constant filter apply only to the
-new loaders. Including all 53 datasets changes the pool for aggregate rankings
+new loaders. Including all 54 datasets changes the pool for aggregate rankings
 even when every original fold score is identical. Compare the same roster for
 overall or per-modality Elo. Match hardware, thread counts and software
 versions as well. A tied nearest-neighbour distance, for example, can change
@@ -41,10 +41,11 @@ Binary counts refer to the positive class. Each row is held out once in five fol
 | `Clinical-DIVINE` | Other | 5,789 × 60 | In-hospital death (1,038) | Hospital |
 | `Clinical-eICU` | Other | 1,631 × 587 | In-hospital death (137) | Block of hospitals |
 | `Clinical-NAFLD-Fibrosis` | Gene expression | 550 × 15,828 | F0 to F4, five classes | Study |
+| `Clinical-Breast-pCR` | Gene expression | 1,007 × 12,000 | Pathological complete response (227) | GEO series |
 | `Clinical-RCC-OS24m` | Other | 720 × 202 | Death by month 24 (380) | Block of inferred trial centres |
 | `Clinical-GAinS-SRS1` | Other | 477 × 2,760 | SRS1 endotype (271) | Block of assay plates |
 
-The first five tasks measure transfer between studies or hospitals. CheckMate
+The first six tasks measure transfer between studies or hospitals. CheckMate
 holds out inferred centres within one trial. GAinS tests technical variation
 across assay plates. These designs do not establish clinical utility or
 prospective performance in an independent health system.
@@ -132,6 +133,48 @@ seven records with both steatosis grade 0 and fibrosis stage 0. This can
 remove one genuine case and narrow the F0 population.
 Explants and biopsy procedures can confound F4.
 
+**Breast cancer response.** Use pretreatment tumour expression to predict
+each study's pathological complete response (pCR) call at surgery after
+neoadjuvant chemotherapy. Each fold holds out one GEO series. The table
+counts rows after exclusions and consolidation of repeat profiles.
+
+| Series | pCR | Residual disease | Total |
+| --- | ---: | ---: | ---: |
+| [GSE16446](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE16446) (TOP) | 16 | 98 | 114 |
+| [GSE22226](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE22226) (I-SPY 1, GPL1708) | 32 | 92 | 124 |
+| [GSE25066](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE25066) (pooled series excluding I-SPY) | 85 | 324 | 409 |
+| [GSE32646](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE32646) (Osaka) | 27 | 88 | 115 |
+| [GSE41998](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE41998) (ixabepilone or paclitaxel) | 67 | 178 | 245 |
+
+- **Overlap.** [Chiu](https://doi.org/10.1093/bioadv/vbag300) identified 65
+  shared I-SPY participants. Of these, 61 have a response in both releases
+  and all 61 calls agree. Drop all 83 I-SPY records from GSE25066 so even
+  the 18 unmatched participants stay out of the training set when I-SPY is
+  held out. GSE22226 contributes every labelled GPL1708 patient, regardless
+  of missing clinical covariates.
+- **Repeated profiles.** Four GSE41998 specimen codes have three labelled
+  profiles each. Their clinical fields agree. Treat the code before the
+  suffix as a specimen identifier, require a consistent response and use
+  the per-gene median. This reduces 253 labelled profiles to 245 rows.
+- **Pathology.** [TOP](https://pmc.ncbi.nlm.nih.gov/articles/PMC5531413/)
+  and [the other four cohorts](https://pmc.ncbi.nlm.nih.gov/articles/PMC4683815/)
+  describe response in terms of residual invasive disease. Individual
+  pathology reports are unavailable for uniform restaging. Use only explicit
+  pCR calls. In GSE22226, all 32 positives match residual cancer burden
+  class 0. In GSE41998, the broader `pcrrcb1` endpoint would add 17 positives.
+  Exclude blank and unreported calls, including `0` in GSE41998. TOP codes
+  a negative result as `0`.
+- **Features.** Keep probes mapping to one Entrez Gene ID, take the median
+  across probes per gene and intersect the five panels. Rank the observed
+  genes within each specimen as percentiles with average ranks for ties.
+  This limits scale differences between Affymetrix intensities and Agilent
+  log ratios. Upstream normalization, tumour subtypes and treatments still
+  vary across cohorts. All 2,887 missing values are in GSE22226, including
+  2,479 in one sample. Retain them for the model's training-time missing
+  value policy. Treatment, clinical variables and identifiers never enter
+  the predictors. The task cannot establish which treatment a patient
+  should receive.
+
 **CheckMate 025.** [ST001237, AN002055](https://www.metabolomicsworkbench.org/data/DRCCMetadata.php?StudyID=ST001237)
 contains 741 baseline sera across both treatment arms. The dictionary describes
 0 as failure and 1 as censoring. The file contains 505 dashes and 236 ones.
@@ -193,7 +236,7 @@ GDC and ICGC manifests and verifies individual file checksums. It retains
 verified manifests in the private source cache for offline reassembly. Fresh
 builds still depend on the live APIs, including cBioPortal and Metabolomics
 Workbench. A changed release or response format can prevent a cold build.
-Keep the verified raw cache for reproducibility. All seven tasks disable
+Keep the verified raw cache for reproducibility. All eight tasks disable
 redistribution of source data. The DIVINE transformation uses a release under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
@@ -221,10 +264,10 @@ training data. These tasks also remove training-constant columns before random
 feature capping. Missing values then follow each model's configured policy.
 
 The local integration check used Python 3.13, pandas 2.3.3 and NumPy 2.4.6.
-At the 2,000-feature cap and 20 training rows, the seven retained tasks
-contributed 105 classification scores across DUMMY, LR and LR-TUNED.
+At the 2,000-feature cap and 20 training rows, the eight tasks
+contributed 120 classification scores across DUMMY, LR and LR-TUNED.
 The three models agreed on the held-out target digest for every fold.
-All 35 tuning runs used grouped validation and completed the seven-candidate
+All 40 tuning runs used grouped validation and completed the seven-candidate
 grid.
 
 ## Replay of the original 46 datasets
@@ -261,14 +304,21 @@ fold index as the seed and argmax classification. Higher macro-F1 is better.
 | DIVINE | Macro-F1 | 0.4492 | 0.5548 |
 | eICU | Macro-F1 | 0.4780 | 0.4780 |
 | Fibrosis | Macro-F1 | 0.0758 | 0.2147 |
+| Breast pCR | Macro-F1 | 0.4369 | 0.4660 |
 | CheckMate | Macro-F1 | 0.3453 | 0.6565 |
 | GAinS | Macro-F1 | 0.3605 | 0.6614 |
 
-Two results warrant particular care before interpreting a ranking.
+Three results warrant particular care before interpreting a ranking.
 
 - **eICU** had zero positive RF predictions at 100 training rows despite a mean
   AUROC of 0.704. Full training folds gave one positive prediction in total
   and a mean AUROC of 0.801. The fixed decision rule matters sharply here.
+- **Breast pCR** had no positive RF predictions in three folds at 100 training
+  rows. The mean AUROC was 0.593. With full training folds and a 2,000-gene
+  cap, LR reached a mean AUROC of 0.602 but called 121 of 124 I-SPY samples
+  positive, including 90 false positives. I-SPY is the only two-channel
+  series. Interpret performance by fold because platform, treatment and
+  patient mix change together.
 - **GAinS** gave a full-training RF AUROC of 0.721 using just binary missingness
   indicators and 0.823 using the measured inputs. For the same diagnostic on
   DIVINE, eICU and CheckMate, missingness alone gave 0.508, 0.545 and 0.504.

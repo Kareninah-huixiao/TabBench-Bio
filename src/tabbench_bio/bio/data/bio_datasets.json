@@ -1086,5 +1086,70 @@
         "algorithm": "sha256"
       }
     }
+  },
+  {
+    "bio_id": "Clinical-Breast-pCR",
+    "display_name": "Breast cancer response to neoadjuvant chemotherapy",
+    "source": "clinical",
+    "fetch_id": "breast_pcr",
+    "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE22226",
+    "citation": "NCBI GEO GSE16446, GSE22226 (GPL1708), GSE25066, GSE32646 and GSE41998. Cohort overlap described by Chiu (2026), doi:10.1093/bioadv/vbag300.",
+    "data_type": "Gene Expression",
+    "clinical": true,
+    "target": "pcr",
+    "problem_type": "binary",
+    "group_column": "study",
+    "enabled": true,
+    "redistributable": false,
+    "license": "NCBI GEO and individual submitter terms",
+    "description": "Pretreatment tumour gene expression predicts study-reported pathological complete response at surgery after neoadjuvant chemotherapy. Each fold holds out one of five GEO series.",
+    "notes": "Exclude all I-SPY participants from GSE25066. Collapse repeated specimen profiles in GSE41998. Rank the 12,000 shared genes within each sample. Regimens, platforms and pathology assessment vary by study.",
+    "download_files": {
+      "GSE16446.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE16nnn/GSE16446/matrix/GSE16446_series_matrix.txt.gz",
+        "checksum": "086d99bc794056a9a59081b3777468774fb1fe4f0a11ed7eb93f9e851180ba2b",
+        "algorithm": "sha256"
+      },
+      "GSE22226.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE22nnn/GSE22226/matrix/GSE22226-GPL1708_series_matrix.txt.gz",
+        "checksum": "8f813e702fbdc842bf99d71b7e4eb069ace5be7baa45fc343d066bc0c429f98a",
+        "algorithm": "sha256"
+      },
+      "GSE25066.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE25nnn/GSE25066/matrix/GSE25066_series_matrix.txt.gz",
+        "checksum": "beef319fba17f38e05ff0994513763dfbc7c9cfa9f6c4b2b7c31dcdd036060fb",
+        "algorithm": "sha256"
+      },
+      "GSE32646.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE32nnn/GSE32646/matrix/GSE32646_series_matrix.txt.gz",
+        "checksum": "1a0f6c79a73982c51386da46cd9623a8daad0c124f89ccdd9d8a773d8212cc40",
+        "algorithm": "sha256"
+      },
+      "GSE41998.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE41nnn/GSE41998/matrix/GSE41998_series_matrix.txt.gz",
+        "checksum": "2199e27f41415f4089f97c77c6d38d0c71cbcc6fe464c7bf9d771eb25b2ea4c2",
+        "algorithm": "sha256"
+      },
+      "GPL96.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/platforms/GPLnnn/GPL96/annot/GPL96.annot.gz",
+        "checksum": "88e0b22362bac779eb220b3b185c80faa6510a92b9358eaad159a561ab4351c4",
+        "algorithm": "sha256"
+      },
+      "GPL570.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/platforms/GPLnnn/GPL570/annot/GPL570.annot.gz",
+        "checksum": "d7cd44352127b1e34f3a720ebea86093ef255a38f1612a85a2962b71bde8f394",
+        "algorithm": "sha256"
+      },
+      "GPL571.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/platforms/GPLnnn/GPL571/annot/GPL571.annot.gz",
+        "checksum": "9f5a482f9f3d478b47fc80124600319e569f1e9ab447f3f256d61b1fbacce4fa",
+        "algorithm": "sha256"
+      },
+      "GPL1708.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/platforms/GPL1nnn/GPL1708/annot/GPL1708.annot.gz",
+        "checksum": "f166472815e25b8a2ee783b004b815d23614eb70b8129e579fb02b24eed71f8c",
+        "algorithm": "sha256"
+      }
+    }
   }
 ]

@@ -12,6 +12,7 @@ from tabbench_bio.bio.datasets import BioDatasetSpec
 from tabbench_bio.bio.loaders.base import BioRawDataset
 from tabbench_bio.io_utils import download_file
 
+from .breast import breast_pcr
 from .ehr import divine, eicu
 from .molecular import checkmate, crc, gains
 from .pdac import pdac
@@ -26,6 +27,7 @@ RECIPES = {
     "fibrosis": (fibrosis, "fibrosis_stage", "multiclass", "study"),
     "checkmate": (checkmate, "death_24m", "binary", "site_proxy_block"),
     "gains": (gains, "srs1", "binary", "plate_block"),
+    "breast_pcr": (breast_pcr, "pcr", "binary", "study"),
 }
 
 
