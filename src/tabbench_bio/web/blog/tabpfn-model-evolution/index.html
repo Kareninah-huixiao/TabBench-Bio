@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description"
+    content="Follow TabPFN from 2.0 to 4 on the TabBench-Bio reference cell and see how runtime, parameter count, and Elo shifted across three model families.">
+  <meta name="theme-color" content="#f4f5f1">
+  <link rel="canonical" href="https://tabbench-bio.eu/blog/tabpfn-model-evolution/">
+  <link rel="alternate" type="text/plain" href="https://tabbench-bio.eu/llms.txt"
+    title="TabBench-Bio guide for AI agents">
+  <title>From TabPFN 2 to 4 on the Same Benchmark · TabBench-Bio</title>
+  <link rel="icon" href="/assets/favicon.svg?v=20260821-4" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/AtkinsonHyperlegibleNext-Regular.woff2" as="font" type="font/woff2"
+    crossorigin>
+  <link rel="preload" href="/assets/fonts/AtkinsonHyperlegibleNext-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.min.css?v=20261129-mobile-menu-3">
+</head>
+
+<body data-page="blog">
+  <header class="site-header">
+    <a class="wordmark" href="/index.html" aria-label="TabBench-Bio home"><span class="wordmark-mark"
+        aria-hidden="true"></span><span>TabBench-<strong>Bio</strong></span></a>
+    <button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Navigation menu"
+      aria-expanded="false" aria-controls="header-menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="mobile-menu-open-icon" d="M4 6h16M4 12h16M4 18h16"></path>
+        <path class="mobile-menu-close-icon" d="m6 6 12 12M18 6 6 18"></path>
+      </svg>
+    </button>
+    <div id="header-menu" class="header-menu">
+      <nav aria-label="Primary navigation"><a href="/datasets/">Datasets</a><a href="/models/">Models</a><a
+          href="/artifacts.html">Artifacts</a><a href="/changelog.html">Changelog</a><a href="/blog/"
+          aria-current="page">Blog</a></nav>
+      <div class="header-actions">
+        <a id="nav-github" class="header-icon-button" href="https://github.com/not-a-feature/TabBench-Bio"
+          target="_blank" rel="noreferrer" aria-label="TabBench-Bio on GitHub" title="GitHub repository"><svg
+            viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path>
+          </svg></a>
+        <button id="theme-toggle" class="theme-button" type="button" aria-label="Switch to dark theme" aria-pressed="false"
+          title="Switch to dark theme"><span class="theme-icon theme-icon-sun" aria-hidden="true">☀</span><span
+            class="theme-icon theme-icon-moon" aria-hidden="true"><svg viewBox="0 0 24 24" role="img">
+              <path d="M20.7 15.1A8.5 8.5 0 0 1 8.9 3.3 8.5 8.5 0 1 0 20.7 15.1Z"></path>
+            </svg></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="page-hero blog-post-hero shell">
+      <a class="blog-back" href="/blog/">&larr; All blog posts</a>
+      <div class="section-heading">
+        <div>
+          <h1>From TabPFN 2 to 4 on the Same Benchmark</h1>
+          <div class="blog-meta">
+            <time datetime="2026-12-16">16 December 2026</time>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-muted">
+      <article class="shell blog-article">
+        <p>Say you’re a biologist or clinician trying to predict an outcome from 100 labeled samples, each with thousands of measurements. You start a run, glance back at the terminal, and the predictions are already there. At the TabBench-Bio reference cell, a typical TabPFN 3.0 fold took 0.50 seconds on a local GPU. TabPFN 2.0 took 7.38 seconds. That jump made us curious about the releases in between. Which versions saved time, and which moved the score?</p>
+
+        <h2>How TabPFN changed from 2.0 to 3.5</h2>
+
+        <p>The biggest drop in runtime came early. From 2.0 to 2.5, the median fell from <strong>7.38 to 0.60 seconds</strong> per fold, and Elo rose from <strong>1,044 to 1,102</strong>. Version 2.6 took 0.27 seconds longer than 2.5 and gained another 40 Elo points. Both versions are listed at roughly 11 million classification parameters. <a href="https://storage.googleapis.com/prior-labs-tabpfn-public/reports/tabpfn-v3.5-report.pdf#page=4">Prior Labs release comparison</a></p>
+
+        <p>Take six input columns, A through F, in the order one ensemble member sees them. TabPFN 2.0 embeds them in pairs, <strong>AB, CD, EF</strong>. TabPFN 2.5 and 2.6 move to non-overlapping triplets, <strong>ABC, DEF</strong>. Grouping three columns instead of two gives attention fewer tokens to compare across each row, which helps reduce runtime. TabPFN 3.0 starts a triplet at each column and takes the columns one and three places ahead, wrapping around at the end. That gives overlapping groups such as <strong>ABD, BCE, and FAC</strong>.</p>
+
+        <p>What happens to those groups also changes. TabPFN 2.5 carries the feature groups through blocks that alternate attention across features within a row and across rows within each feature group. TabPFN 3.0 builds a representation for each column, then uses four learned summary tokens per row to collect information across features. It joins those four summaries into one 512-dimensional vector, so the main in-context transformer processes one vector per sample. Its classifier predicts by weighting labels from similar training examples. <a href="https://arxiv.org/html/2605.13986v2#S2.SS1">TabPFN 3 technical report</a></p>
+
+        <p>Version 3.0 was the fastest local TabPFN release we measured at this cell. It finished in <strong>0.50 seconds</strong> with <strong>1,100 Elo</strong>, below 2.6’s 1,142. Then 3.5 added 0.30 seconds and reached <strong>1,183 Elo</strong>, the highest score among the local TabPFN releases in this comparison.</p>
+
+        <p>TabPFN 3.5 keeps the overlapping groups and doubles the row representation from 512 to 1,024 dimensions by using eight summary tokens per row. It also adds learned sine and cosine features and encodes where a value ranks among the training examples in its column. Classification and regression share a checkpoint, with task-specific output heads.</p>
+
+        <figure class="blog-figure">
+          <div class="timeline-scroll">
+            <img class="timeline-svg" src="/blog/tabpfn-model-evolution/time-vs-elo-families.svg" width="1170" height="710"
+              alt="Runtime versus Elo for TabPFN, LightPFN, and GeneICL. TabPFN 3.0 reached 1,100 Elo in 0.50 seconds and TabPFN 3.5 reached 1,183 in 0.80 seconds." loading="lazy" decoding="async">
+          </div>
+          <figcaption>Median fit plus inference time per successful fold.</figcaption>
+        </figure>
+
+        <h2>How the families grew</h2>
+
+        <p>TabPFN 2.5 and 3.0 are a good pair to look at. The classification checkpoints are roughly 11 million and 53 million parameters. At this cell, the two releases finish within two Elo points of each other, with substantially overlapping uncertainty intervals. For TabPFN 3.0, we ran eight ensemble members with a limit of 500 input features each. That cap determines which columns each member receives before it bundles them into triplets. <a href="https://arxiv.org/html/2605.13986v2#S3.SS2.SSS3">TabPFN 3 technical report</a></p>
+
+        <p>LightPFN grew from about 4.6 million classification parameters in 1.5.1 to 27.5 million in 2.0.2 and gained <strong>119 Elo points</strong>. The new checkpoint doubles the column-embedding width from 64 to 128 and adds layers to the column, row, and in-context stages. On long tables, a rotating group of labeled rows acts as a hub that reads the full context, and the remaining rows attend to the hub. A linear-attention layer also builds a summary of the full context that test rows can read. <a href="https://pypi.org/project/LightPFN/2.0.2/">LightPFN 2.0.2 architecture</a></p>
+
+        <p>GeneICL stayed near 6.4 million parameters from 1.0 to 1.1 and gained <strong>61 points</strong>. The bigger change for GeneICL was in how long a fold took, from 0.02 to 0.65 seconds. Version 1.1 keeps the recurrent design and moves from one shared model to separate checkpoints for classification and for regression and survival. It maps gene expression ranks onto a normal scale before PCA and adds learned sine and cosine features to the principal-component scores. The default inference mode we benchmarked also uses cross-validation on the labeled rows to weight several ways of preparing the input. <a href="https://github.com/BoevaLab/GeneICL/blob/v1.1.0/CHANGELOG.md#110-2026-10-30">GeneICL 1.1 changelog</a></p>
+
+        <figure class="blog-figure">
+          <div class="timeline-scroll">
+            <img class="timeline-svg" src="/blog/tabpfn-model-evolution/parameters-vs-elo-families.svg" width="1170" height="710"
+              alt="Parameter count versus Elo for the same families. GeneICL gains 61 points at nearly the same size, while LightPFN grows from 4.6 million to 27.5 million parameters and gains 119 points." loading="lazy" decoding="async">
+          </div>
+          <figcaption>Size refers to one checkpoint that supports classification. Published TabPFN counts are rounded.</figcaption>
+        </figure>
+
+        <h2>What changed with TabPFN 4</h2>
+
+        <p>TabPFN 4 scores <strong>1,266 Elo</strong>, third overall and 83 points ahead of TabPFN 3.5. Fit and prediction through the API take a median of <strong>12.89 seconds</strong> per fold, including the trip to the service and back. The other timings in the family plot come from local runs on an NVIDIA L40S. That’s a noticeable change when you’re used to seeing predictions in under a second.</p>
+
+        <p>Prior Labs reports that TabPFN 4’s runtime grows subquadratically with the number of rows and that the model can take up to 10 million rows as context. Its parameter count is still undisclosed. On our 100-row runs, the trade-off we can put a number on is the jump in Elo and the wait for a hosted prediction. <a href="https://priorlabs.ai/technical-reports/tabpfn-4-preview">Technical preview</a></p>
+
+        <nav class="blog-post-nav" aria-label="Blog navigation">
+          <a href="/blog/benchmark-compute/">&larr; Previous post · What It Takes to Run TabBench-Bio</a>
+          <a href="/blog/">All posts &rarr;</a>
+        </nav>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell footer-inner">
+      <div class="footer-identity"><a class="university-logo" href="https://uni-tuebingen.de/" target="_blank"
+          rel="noreferrer" aria-label="University of Tübingen"><img src="/assets/university-of-tuebingen.svg"
+            alt="University of Tübingen" loading="lazy" decoding="async"></a>
+        <div class="footer-copy"><strong>TabBench-Bio</strong><a
+            href="https://uni-tuebingen.de/fakultaeten/mathematisch-naturwissenschaftliche-fakultaet/fachbereiche/informatik/lehrstuehle/methods-in-medical-informatics/"
+            target="_blank" rel="noreferrer">Methods in Medical Informatics, University of Tübingen <span
+              aria-hidden="true">↗</span></a><span>Maintained by Jules Kreuer</span></div>
+      </div>
+      <div class="footer-links"><a href="/citation.html">Citation</a><a href="/imprint.html">Imprint &amp; Privacy</a></div>
+    </div>
+  </footer>
+  <div id="load-error" class="load-error" hidden></div>
+  <script src="/js/analytics.js?v=20260908-optout"></script>
+  <script src="/js/app.js?v=20261129-mobile-menu-2"></script>
+</body>
+
+</html>

@@ -163,6 +163,7 @@ def test_registry_links_and_sitemaps_are_consistent(tmp_path):
         "blog/why-tabbench-bio/",
         "blog/model-timeline/",
         "blog/benchmark-compute/",
+        "blog/tabpfn-model-evolution/",
     ):
         assert f"{domain}/{blog_path}" in text_urls
 
@@ -207,7 +208,19 @@ def test_web_templates_header_navigation_and_blog():
         *sorted(web_root.glob("*.html")),
         *sorted(web_root.glob("blog/**/*.html")),
     ]
-    assert len(templates) == 13
+    required = {
+        "artifacts.html",
+        "changelog.html",
+        "citation.html",
+        "dataset.html",
+        "datasets.html",
+        "imprint.html",
+        "index.html",
+        "model.html",
+        "models.html",
+        "blog/index.html",
+    }
+    assert required <= {path.relative_to(web_root).as_posix() for path in templates}
     for template in templates:
         html = template.read_text(encoding="utf-8")
         nav_match = re.search(r'<nav aria-label="Primary navigation">(.*?)</nav>', html, re.S)
