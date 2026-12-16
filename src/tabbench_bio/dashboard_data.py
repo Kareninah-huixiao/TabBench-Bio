@@ -26,20 +26,6 @@ METRICS = {
     "classification": ["f1_macro", "matthews_corrcoef", "balanced_accuracy", "roc_auc"],
     "regression": ["rmse", "mae", "r2"],
 }
-MODALITIES = {
-    "Gene Expression": "Gene expression",
-    "Metagenomic Functional Profile": "Metagenomics",
-    "Metagenomic Marker Presence": "Metagenomics",
-    "DNA Embedding": "GLM/PLM Embeddings",
-    "Protein Embedding": "GLM/PLM Embeddings",
-    "DNA Methylation": "DNA methylation",
-    "Methylation": "DNA methylation",
-    "SNP Genotype": "Genomic prediction",
-    "Molecular Fingerprint": "Molecular properties",
-    "Metabolomics": "Other",
-    "Mass Spectrometry": "Other",
-    "Misc": "Other",
-}
 
 
 def dataset_id(key: str, configured: set[str]) -> str:
@@ -88,13 +74,18 @@ def dataset_metadata(configs):
                     "target": spec.target or "target",
                     "problem_type": spec.problem_type,
                     "license": spec.license or "Not specified",
-                    "modality": MODALITIES[spec.data_type]
-                    if spec.data_type in MODALITIES
-                    else (spec.data_type or "Other"),
+                    "modality": spec.modalities[0],
                 }
             )
+            if spec.clinical:
+                row["modalities"] = list(spec.modalities)
         rows.append(row)
     return rows
+
+
+def modality_memberships(datasets):
+    """Keep each dataset once overall, with optional overlapping reporting slices."""
+    return {row["dataset_id"]: row.get("modalities", [row["modality"]]) for row in datasets}
 
 
 def read_inputs(

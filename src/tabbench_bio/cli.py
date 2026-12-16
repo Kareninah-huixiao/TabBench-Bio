@@ -82,10 +82,15 @@ def _apply_run_filters(config, args):
     if include_data_types or exclude_data_types:
 
         def keep(dataset):
-            data_type = get_spec(dataset).data_type
+            spec = get_spec(dataset)
+            # Dashboard labels can merge different curated data types. Preserve
+            # the exact type filters used to schedule existing experiments.
+            labels = {spec.data_type}
+            if spec.clinical:
+                labels.add("Clinical")
             if include_data_types:
-                return data_type in include_data_types
-            return data_type not in exclude_data_types
+                return not labels.isdisjoint(include_data_types)
+            return labels.isdisjoint(exclude_data_types)
 
         for declared_key, runtime_key in (
             ("datasets_classification", "dataset_names_classification"),
@@ -407,13 +412,13 @@ def main():
         "--include-data-type",
         action="append",
         default=[],
-        help="Run only datasets with these curated data types (repeatable)",
+        help="Include a curated data type or the Clinical tag (repeatable)",
     )
     run_p.add_argument(
         "--exclude-data-type",
         action="append",
         default=[],
-        help="Skip datasets with these curated data types (repeatable)",
+        help="Exclude a curated data type or the Clinical tag (repeatable)",
     )
     run_p.add_argument("--overwrite", action="store_true", help="Overwrite existing predictions")
     run_p.add_argument("--reverse", action="store_true", help="Iterate datasets in reverse order")

@@ -22,7 +22,12 @@ from tabbench_bio.dashboard import (
     load_model_registry,
     model_meta,
 )
-from tabbench_bio.dashboard_data import dataset_id, dataset_metadata, read_inputs
+from tabbench_bio.dashboard_data import (
+    dataset_id,
+    dataset_metadata,
+    modality_memberships,
+    read_inputs,
+)
 from tabbench_bio.elo import DEFAULT_ANCHOR, compute_elo, fold_scores
 from tabbench_bio.evaluate import read_saved_evaluation
 from tabbench_bio.evaluation_report import (
@@ -503,7 +508,8 @@ def generate_model_report(args):
         f"No scored results for model {focus!r}. Available models: {', '.join(sorted(scored['model'].unique()))}"
     )
     metadata = dataset_metadata(configs)
-    modalities = {row["modality"] for row in metadata if row["dataset_id"] in focus_datasets}
+    memberships = modality_memberships(metadata)
+    modalities = {tag for name in focus_datasets for tag in memberships[name]}
     assert len({_slug(modality) for modality in modalities}) == len(modalities)
     registry = load_model_registry(configs.values())
     labels = {
@@ -515,7 +521,7 @@ def generate_model_report(args):
     reference = args.reference_cell or REFERENCE_CELL
     plans = {}
     for modality in sorted(modalities):
-        datasets = {row["dataset_id"] for row in metadata if row["modality"] == modality}
+        datasets = {name for name, tags in memberships.items() if modality in tags}
         directory = output / "categories" / _slug(modality)
         if directory.exists():
             shutil.rmtree(directory)

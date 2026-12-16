@@ -24,6 +24,7 @@ def test_registry_links_and_sitemaps_are_consistent(tmp_path):
         "dataset_id": "GEO/example & test",
         "display_name": "Example <dataset>",
         "modality": "Gene expression",
+        "modalities": ["Gene expression", "Clinical"],
         "task": "Classification",
         "problem_type": "multiclass",
         "target": "Case & control",
@@ -122,6 +123,10 @@ def test_registry_links_and_sitemaps_are_consistent(tmp_path):
     dataset_html = (tmp_path / "datasets/geo-example-test/index.html").read_text(encoding="utf-8")
     model_html = (tmp_path / "models/rf/index.html").read_text(encoding="utf-8")
     assert 'data-entity-id="GEO/example &amp; test"' in dataset_html
+    for html in [dataset_html, (tmp_path / "datasets.html").read_text(encoding="utf-8")]:
+        assert "Gene expression · Clinical" not in html
+        assert 'href="/datasets/?modality=Gene%20expression">Gene expression</a>' in html
+        assert 'href="/datasets/?modality=Clinical">Clinical</a>' in html
     assert '<h1 id="detail-title">Example &lt;dataset&gt;</h1>' in dataset_html
     assert 'id="detail-task" class="tag">Multiclass classification</span>' in dataset_html
     assert (
@@ -158,6 +163,7 @@ def test_registry_links_and_sitemaps_are_consistent(tmp_path):
         "blog/why-tabbench-bio/",
         "blog/model-timeline/",
         "blog/benchmark-compute/",
+        "blog/tabpfn-model-evolution/",
     ):
         assert f"{domain}/{blog_path}" in text_urls
 
@@ -202,7 +208,19 @@ def test_web_templates_header_navigation_and_blog():
         *sorted(web_root.glob("*.html")),
         *sorted(web_root.glob("blog/**/*.html")),
     ]
-    assert len(templates) == 13
+    required = {
+        "artifacts.html",
+        "changelog.html",
+        "citation.html",
+        "dataset.html",
+        "datasets.html",
+        "imprint.html",
+        "index.html",
+        "model.html",
+        "models.html",
+        "blog/index.html",
+    }
+    assert required <= {path.relative_to(web_root).as_posix() for path in templates}
     for template in templates:
         html = template.read_text(encoding="utf-8")
         nav_match = re.search(r'<nav aria-label="Primary navigation">(.*?)</nav>', html, re.S)

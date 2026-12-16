@@ -287,9 +287,9 @@
     "data_type": "Metagenomic Functional Profile",
     "target": "isolation source",
     "problem_type": "binary",
-    "enabled": true,
+    "enabled": false,
     "license": "Public",
-    "notes": "MGnify IPR functional profile. Target metadata field 'isolation source', 2 classes. HDLSS (264x16690).",
+    "notes": "Retired to avoid counting the same cohort twice. All 250 unique samples and all 63 participants are also in MGYS00001056, which covers three body sites.",
     "description": "Assembled Human Microbiome Project sequences from samples collected across several body sites in healthy adults. The benchmark uses MGnify InterPro functional-abundance profiles to predict each sample's recorded isolation source."
   },
   {
@@ -775,5 +775,351 @@
     "license": "CC BY 4.0",
     "notes": "Primary ST001000 AN001880 C18-negative table: 121 PRISM participants (68 CD, 53 UC), 2121 metabolite features. Target 1=CD, 0=UC. Participant IDs and diagnosis fields excluded from X; log1p only, with source NA retained for training-fitted missingness handling. External 43-person UMCGIBD cohort excluded from benchmark CV. Within-PRISM batch/plate metadata remain unavailable.",
     "description": "Untargeted stool metabolomics measurements from the PRISM inflammatory bowel disease cohort, using the study's C18 negative-ion mass spectrometry data. The task is to distinguish Crohn's disease from ulcerative colitis using metabolite feature abundances."
+  },
+  {
+    "bio_id": "Clinical-PDAC-OS1y",
+    "display_name": "One-year mortality in pancreatic cancer (retrospective)",
+    "source": "clinical",
+    "fetch_id": "pdac",
+    "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE79668",
+    "citation": "TCGA-PAAD (Raphael et al., 2017, Nicolle et al., 2019), Cao et al. (2021) CPTAC-3, ICGC release 28 PACA-AU and PACA-CA, Kirby et al. (2016) GSE79668.",
+    "data_type": "Gene Expression",
+    "clinical": true,
+    "target": "death_365d",
+    "problem_type": "binary",
+    "group_column": "study",
+    "enabled": true,
+    "redistributable": false,
+    "license": "GDC, ICGC, cBioPortal and GEO source terms",
+    "description": "This retrospective task uses primary pancreatic tumour RNA from five cohorts to classify death within 365 days of diagnosis. Tissue collection can occur later, so the results cannot establish predictive performance at diagnosis.",
+    "notes": "Broad pancreatic cancer histologies. ICGC excludes known collection outside days 0–90 and prior chemotherapy or radiation. Missing collection intervals remain eligible. Canadian microdissection and flow sorting affect composition. Kirby et al. measure survival from diagnosis (doi:10.1016/j.molonc.2016.05.004).",
+    "download_files": {
+      "hgnc.txt": {
+        "url": "https://storage.googleapis.com/public-download-files/hgnc/archive/archive/monthly/tsv/hgnc_complete_set_2026-12-04.txt",
+        "checksum": "e6f1e245ac6bf195bb71f5b7f0f19f0eff29aebb566efa93a75caae8d0d90526",
+        "algorithm": "sha256"
+      },
+      "GSE79668_51_tumors_sharedgenecounts.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE79nnn/GSE79668/suppl/GSE79668_51_tumors_sharedgenecounts.txt.gz",
+        "checksum": "721cd3a0d1155375ea054f410f65497568284135f32ad59157d62a564cba54f8",
+        "algorithm": "sha256"
+      },
+      "GSE79668_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE79nnn/GSE79668/matrix/GSE79668_series_matrix.txt.gz",
+        "checksum": "b2226fd096f27a9e5caf32cca3491d1f1e52082ce6e9876b2b1c1f67d88e4754",
+        "algorithm": "sha256"
+      },
+      "exp_seq.tsv.gz": {
+        "url": "https://object.genomeinformatics.org/icgc25k-open/release_28/headers/exp_seq.tsv.gz",
+        "checksum": "bef09b289eeb983f35c29efde8fda696fe5a19170a77aad56367cf595c15f669",
+        "algorithm": "sha256"
+      },
+      "specimen.tsv.gz": {
+        "url": "https://object.genomeinformatics.org/icgc25k-open/release_28/headers/specimen.tsv.gz",
+        "checksum": "a12eafe4c0501c1c04dd0e5761cfc2ab57da6f69dd88ca530f04ab1ac21180b4",
+        "algorithm": "sha256"
+      },
+      "donor.tsv.gz": {
+        "url": "https://object.genomeinformatics.org/icgc25k-open/release_28/headers/donor.tsv.gz",
+        "checksum": "c548d102fa777a3928a5388d5248dfaed0dfa4c4d57abdbf06df16d89941cd2c",
+        "algorithm": "sha256"
+      },
+      "cao.json": {
+        "url": "https://www.cbioportal.org/api/studies/paad_cptac_2021/clinical-data?clinicalDataType=PATIENT",
+        "checksum": "be18e6de19f7553c1f08882c94ea1b232f4258e6d56518c0a898dc1206614a51",
+        "algorithm": "sha256"
+      },
+      "nicolle.txt": {
+        "url": "https://raw.githubusercontent.com/cit-bioinfo/TCGA_PAAD_survival/64c20b2e131ad7f54a43210ae1141b37a28c241f/PublishedSampleTable.txt",
+        "checksum": "3852fed8d674838ea255a1db91e758e0c3ee3b6a1f844c6a56e93bf9170ef133",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "Clinical-CRC",
+    "display_name": "Colorectal cancer across five countries",
+    "source": "clinical",
+    "fetch_id": "crc",
+    "source_url": "https://bioconductor.org/packages/curatedMetagenomicData/",
+    "citation": "curatedMetagenomicData, FengQ 2015 EH5530, ZellerG 2014 EH5938, YuJ 2015 EH5926, VogtmannE 2016 EH5878, YachidaS 2019 EH7259.",
+    "data_type": "Metagenomics",
+    "clinical": true,
+    "target": "crc",
+    "problem_type": "binary",
+    "group_column": "country",
+    "enabled": true,
+    "redistributable": false,
+    "license": "curatedMetagenomicData and originating study terms",
+    "description": "Stool metagenomic species abundances distinguish adults with colorectal cancer from controls in five countries. Each country is represented by a different study.",
+    "notes": "Log1p of percentage abundance. Excludes few-polyps controls and species absent from training. Stage 0 cases, control comorbidities and timing of stool collection around colonoscopy vary by study.",
+    "train_prevalence_filter": 0.001,
+    "download_files": {
+      "sampleMetadata.rda": {
+        "url": "https://raw.githubusercontent.com/waldronlab/curatedMetagenomicData/f88ac2ee84df7094d04cbf225a9d4679fc4b8986/data/sampleMetadata.rda",
+        "checksum": "168c8650d2893dcb49930b9b85a4187637775c9aae0a8023efb4cca52dc73444",
+        "algorithm": "sha256"
+      },
+      "FengQ_2015.rda": {
+        "url": "https://mghp.osn.xsede.org/bir190004-bucket01/ExperimentHub/curatedMetagenomicData/2021-03-31/FengQ_2015/2021-03-31.FengQ_2015.relative_abundance.rda",
+        "checksum": "7d33b4813f36ee3aa49e5ade0598bb6283c724a44591f316d49d9c349c871304",
+        "algorithm": "sha256"
+      },
+      "ZellerG_2014.rda": {
+        "url": "https://mghp.osn.xsede.org/bir190004-bucket01/ExperimentHub/curatedMetagenomicData/2021-03-31/ZellerG_2014/2021-03-31.ZellerG_2014.relative_abundance.rda",
+        "checksum": "d8e0f3fd00b2339b1aa929197ca0869c43990ff885a04fc675e70d4aff5604b2",
+        "algorithm": "sha256"
+      },
+      "YuJ_2015.rda": {
+        "url": "https://mghp.osn.xsede.org/bir190004-bucket01/ExperimentHub/curatedMetagenomicData/2021-03-31/YuJ_2015/2021-03-31.YuJ_2015.relative_abundance.rda",
+        "checksum": "7c5b4fc3bac6e83371105e147b40c41aa4399f005619da4ed2a92fa6ef777272",
+        "algorithm": "sha256"
+      },
+      "VogtmannE_2016.rda": {
+        "url": "https://mghp.osn.xsede.org/bir190004-bucket01/ExperimentHub/curatedMetagenomicData/2021-03-31/VogtmannE_2016/2021-03-31.VogtmannE_2016.relative_abundance.rda",
+        "checksum": "ba624fa7a51c002909b54c8783073e861f3c512c4295cc82571bc6cce9dfe8da",
+        "algorithm": "sha256"
+      },
+      "YachidaS_2019.rda": {
+        "url": "https://mghp.osn.xsede.org/bir190004-bucket01/ExperimentHub/curatedMetagenomicData/2021-10-14/YachidaS_2019/2021-10-14.YachidaS_2019.relative_abundance.rda",
+        "checksum": "b006db1159b11f9401f79137c0d83a8bc8322ff02443d0410da90d729c3b8d78",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "Clinical-eICU",
+    "display_name": "eICU six-hour hospital mortality",
+    "source": "clinical",
+    "fetch_id": "eicu",
+    "source_url": "https://physionet.org/content/eicu-crd-demo/2.0.1/",
+    "citation": "Johnson, Pollard, Badawi and Raffa. eICU CRD Demo 2.0.1, PhysioNet, doi:10.13026/4mxk-na84.",
+    "data_type": "Misc",
+    "clinical": true,
+    "target": "hospital_death",
+    "problem_type": "binary",
+    "group_column": "hospital_block",
+    "enabled": true,
+    "redistributable": false,
+    "license": "Open Data Commons Open Database License v1.0",
+    "description": "A six-hour ICU landmark defines the population for hospital mortality prediction using admission characteristics, laboratory results, blood pressure, history and recorded diagnoses. Five folds separate hospitals.",
+    "notes": "One adult stay per patient across 186 hospitals. Enforces chronology and death consistency. Full history and diagnosis paths distinguish concepts. Separate indicators mark whether any eligible entry exists. Documentation and care intensity vary by hospital.",
+    "download_files": {
+      "patient.csv.gz": {
+        "url": "https://physionet.org/files/eicu-crd-demo/2.0.1/patient.csv.gz",
+        "checksum": "15e1eb52169828e3cfff3b67132a087298de4d0365bbb31bb294f6043bffd474",
+        "algorithm": "sha256"
+      },
+      "lab.csv.gz": {
+        "url": "https://physionet.org/files/eicu-crd-demo/2.0.1/lab.csv.gz",
+        "checksum": "e06852850abeb65211bc22ac43f17121ba41b14656fac862396449af84d8273a",
+        "algorithm": "sha256"
+      },
+      "vitalAperiodic.csv.gz": {
+        "url": "https://physionet.org/files/eicu-crd-demo/2.0.1/vitalAperiodic.csv.gz",
+        "checksum": "c294f46647990cb648b3ebfa589e83f330bdc0c2c922b5e8f23aa0ef99954635",
+        "algorithm": "sha256"
+      },
+      "pastHistory.csv.gz": {
+        "url": "https://physionet.org/files/eicu-crd-demo/2.0.1/pastHistory.csv.gz",
+        "checksum": "3af6e3101c037347365d81daf73ea487ba12e14a6a10f0b2ed53beed2e30c7d5",
+        "algorithm": "sha256"
+      },
+      "admissionDx.csv.gz": {
+        "url": "https://physionet.org/files/eicu-crd-demo/2.0.1/admissionDx.csv.gz",
+        "checksum": "607020180f1c7fbbc994a23552d6a4fdc70b86d4abc8e1b36f3ee28e96f15c42",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "Clinical-NAFLD-Fibrosis",
+    "display_name": "Liver fibrosis stage",
+    "source": "clinical",
+    "fetch_id": "fibrosis",
+    "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE135251",
+    "citation": "GEO GSE135251, GSE130970, GSE162694, GSE174478 and GSE240729.",
+    "data_type": "Gene Expression",
+    "clinical": true,
+    "target": "fibrosis_stage",
+    "problem_type": "multiclass",
+    "group_column": "study",
+    "enabled": true,
+    "redistributable": false,
+    "license": "NCBI GEO and individual submitter terms",
+    "description": "Liver RNA measurements predict histological fibrosis stages F0 through F4 in five fatty liver disease studies. Study holdouts include differences in specimen processing and biopsy procedure.",
+    "notes": "Five classes. VCU does not identify the six controls individually. Exclude all seven F0 samples with steatosis grade 0. Explants are enriched at F4. Sample-wise log1p counts per million over unambiguously mapped shared genes.",
+    "download_files": {
+      "hgnc.txt": {
+        "url": "https://storage.googleapis.com/public-download-files/hgnc/archive/archive/monthly/tsv/hgnc_complete_set_2026-12-04.txt",
+        "checksum": "e6f1e245ac6bf195bb71f5b7f0f19f0eff29aebb566efa93a75caae8d0d90526",
+        "algorithm": "sha256"
+      },
+      "GSE130970_counts.csv.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE130nnn/GSE130970/suppl/GSE130970_all_sample_salmon_tximport_counts_entrez_gene_ID.csv.gz",
+        "checksum": "d33226c580f39f6d640d82f089b18917da584056dbe2cb1a5ce4d627848ffb56",
+        "algorithm": "sha256"
+      },
+      "GSE130970_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE130nnn/GSE130970/matrix/GSE130970_series_matrix.txt.gz",
+        "checksum": "add9a76443996d78439c622275aa51237505e9c83951bf5319298266f2604cbf",
+        "algorithm": "sha256"
+      },
+      "GSE135251_RAW.tar": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE135nnn/GSE135251/suppl/GSE135251_RAW.tar",
+        "checksum": "0f4527224ad66cfa9e3f1a603b2a460554876200b2e964e7b0c9798bf13537aa",
+        "algorithm": "sha256"
+      },
+      "GSE135251_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE135nnn/GSE135251/matrix/GSE135251_series_matrix.txt.gz",
+        "checksum": "9b3680544b52428d319af436e88748cf90fa0ebbcfe399cf5525e4acf0e2c78a",
+        "algorithm": "sha256"
+      },
+      "GSE162694_raw_counts.csv.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE162nnn/GSE162694/suppl/GSE162694_raw_counts.csv.gz",
+        "checksum": "c8c882e477dcd8a5d5f48f749a9178409829b7d3391e5dbb0c11aeafd36c0822",
+        "algorithm": "sha256"
+      },
+      "GSE162694_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE162nnn/GSE162694/matrix/GSE162694_series_matrix.txt.gz",
+        "checksum": "d5e84d5044021d78cb1aa79ebff49a98ae91545bda8b8d90a29b1b0da7e8fa16",
+        "algorithm": "sha256"
+      },
+      "GSE174478_raw_gene_counts_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE174nnn/GSE174478/suppl/GSE174478_raw_gene_counts_matrix.txt.gz",
+        "checksum": "9c3e67b931255017b5231e09e6cc2e3c275288769c4ca65565db77f6f262d313",
+        "algorithm": "sha256"
+      },
+      "GSE174478_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE174nnn/GSE174478/matrix/GSE174478_series_matrix.txt.gz",
+        "checksum": "2aa5318b0b7b13aab3b106613376b3f1b4bf58b880e4af832831013b7760a0ed",
+        "algorithm": "sha256"
+      },
+      "GSE240729_merged.counts.67samp.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE240nnn/GSE240729/suppl/GSE240729_merged.counts.67samp.txt.gz",
+        "checksum": "61db7ad318d9571eab1e7b40006ab22309d9af5f38f601b6830d773334f1b03b",
+        "algorithm": "sha256"
+      },
+      "GSE240729_series_matrix.txt.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE240nnn/GSE240729/matrix/GSE240729_series_matrix.txt.gz",
+        "checksum": "8343042b9221230096516b6f127407680975b39d91a083754cdbaf6cd112cd08",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "Clinical-RCC-OS24m",
+    "display_name": "CheckMate 025 renal cancer survival",
+    "source": "clinical",
+    "fetch_id": "checkmate",
+    "source_url": "https://www.metabolomicsworkbench.org/data/DRCCMetadata.php?StudyID=ST001237",
+    "citation": "Li et al. (2019), doi:10.1038/s41467-019-12361-9. Metabolomics Workbench ST001237 / AN002055, doi:10.21228/M8NQ4J.",
+    "data_type": "Metabolomics",
+    "clinical": true,
+    "target": "death_24m",
+    "problem_type": "binary",
+    "group_column": "site_proxy_block",
+    "enabled": true,
+    "redistributable": false,
+    "license": "CC BY-NC-ND 4.0",
+    "description": "Baseline serum metabolite measurements from both treatment arms of CheckMate 025 predict death within 24 months. Five folds keep inferred trial centres intact within each geographic region.",
+    "notes": "Interpret the deposited dash as failure and 1 as censoring. Exclude 21 early censored patients. Deposited log10 peak areas use pooled QC. Subject ID prefixes are centre proxies. The release has no explicit site field. Treatments can confound prognosis.",
+    "download_files": {
+      "ST001237.json": {
+        "url": "https://www.metabolomicsworkbench.org/rest/study/analysis_id/AN002055/mwtab/json",
+        "checksum": "65fc6a605c09572f37ba287a291674a2e74cab2242b821c349785fde291dd55b",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "Clinical-GAinS-SRS1",
+    "display_name": "GAinS day-one sepsis endotype",
+    "source": "clinical",
+    "fetch_id": "gains",
+    "source_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD039875",
+    "citation": "Mi et al., Science Translational Medicine (2024). PRIDE PXD039875.",
+    "data_type": "Mass Spectrometry",
+    "clinical": true,
+    "target": "srs1",
+    "problem_type": "binary",
+    "group_column": "plate_block",
+    "enabled": true,
+    "redistributable": false,
+    "license": "CC0 1.0",
+    "description": "Day-one plasma DDA-PASEF protein intensities predict the transcriptomic SRS1 sepsis endotype versus other endotypes. Five acquisition plate blocks test technical generalization.",
+    "notes": "Molecular endotype only. Remove 22 contamination-associated proteins before log2 median centering. Of 2,760 raw features, 181–187 survive full training-fold filtering. IonQuant match-between-runs crosses plate boundaries.",
+    "download_files": {
+      "minimal_clinical_dataset_key.csv": {
+        "url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2024/06/PXD039875/minimal_clinical_dataset_key.csv",
+        "checksum": "9f71c7993fe71076b398ff220afe45bba6a08f5c930d28b8627e5af34f3d4aa1",
+        "algorithm": "sha256"
+      },
+      "razor_intensities_tsv-26-32.zip": {
+        "url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2024/06/PXD039875/razor_intensities_tsv-26-32.zip",
+        "checksum": "116739aeac8c844ca29f0504821e8aa06c8175bdb3df8f72fb07bb5e98b38969",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "Clinical-Breast-pCR",
+    "display_name": "Breast cancer response to neoadjuvant chemotherapy",
+    "source": "clinical",
+    "fetch_id": "breast_pcr",
+    "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE66305",
+    "citation": "NCBI GEO GSE16446, GSE25066, GSE32646, GSE41998 and GSE66305 (CHER-LOB, PMID 26245675).",
+    "data_type": "Gene Expression",
+    "clinical": true,
+    "target": "pcr",
+    "problem_type": "binary",
+    "group_column": "study",
+    "enabled": true,
+    "redistributable": false,
+    "license": "NCBI GEO and individual submitter terms",
+    "description": "Pretreatment tumour gene expression predicts study-reported pathological complete response at surgery after neoadjuvant chemotherapy. Each fold holds out one of five GEO series.",
+    "notes": "Exclude all I-SPY participants from GSE25066. Collapse repeated specimen profiles in GSE41998. Rank the 12,502 shared genes within each sample. CHER-LOB includes only HER2-positive tumours treated with chemotherapy plus HER2-targeted therapy. Case mix, regimens and pathology assessment vary by study.",
+    "download_files": {
+      "GSE16446.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE16nnn/GSE16446/matrix/GSE16446_series_matrix.txt.gz",
+        "checksum": "086d99bc794056a9a59081b3777468774fb1fe4f0a11ed7eb93f9e851180ba2b",
+        "algorithm": "sha256"
+      },
+      "GSE25066.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE25nnn/GSE25066/matrix/GSE25066_series_matrix.txt.gz",
+        "checksum": "beef319fba17f38e05ff0994513763dfbc7c9cfa9f6c4b2b7c31dcdd036060fb",
+        "algorithm": "sha256"
+      },
+      "GSE32646.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE32nnn/GSE32646/matrix/GSE32646_series_matrix.txt.gz",
+        "checksum": "1a0f6c79a73982c51386da46cd9623a8daad0c124f89ccdd9d8a773d8212cc40",
+        "algorithm": "sha256"
+      },
+      "GSE41998.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE41nnn/GSE41998/matrix/GSE41998_series_matrix.txt.gz",
+        "checksum": "2199e27f41415f4089f97c77c6d38d0c71cbcc6fe464c7bf9d771eb25b2ea4c2",
+        "algorithm": "sha256"
+      },
+      "GSE66305.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE66nnn/GSE66305/matrix/GSE66305_series_matrix.txt.gz",
+        "checksum": "58385d517e9e2cb7432feea2610103e7bf0ac5c6f4878f0c90574251eff3d24d",
+        "algorithm": "sha256"
+      },
+      "GPL96.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/platforms/GPLnnn/GPL96/annot/GPL96.annot.gz",
+        "checksum": "88e0b22362bac779eb220b3b185c80faa6510a92b9358eaad159a561ab4351c4",
+        "algorithm": "sha256"
+      },
+      "GPL570.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/platforms/GPLnnn/GPL570/annot/GPL570.annot.gz",
+        "checksum": "d7cd44352127b1e34f3a720ebea86093ef255a38f1612a85a2962b71bde8f394",
+        "algorithm": "sha256"
+      },
+      "GPL571.gz": {
+        "url": "https://ftp.ncbi.nlm.nih.gov/geo/platforms/GPLnnn/GPL571/annot/GPL571.annot.gz",
+        "checksum": "9f5a482f9f3d478b47fc80124600319e569f1e9ab447f3f256d61b1fbacce4fa",
+        "algorithm": "sha256"
+      }
+    }
   }
 ]

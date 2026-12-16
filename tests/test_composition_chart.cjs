@@ -48,3 +48,13 @@ test('older and custom datasets remain visible without an inferred class count',
   ]);
   assert.deepEqual(traces.map(t => t.name), ['Classification (2)']);
 });
+
+test('Clinical has a separate bar and each task counts once in the legend', () => {
+  const { traces } = composition([
+    { modality: 'A', modalities: ['A', 'Clinical'], problem_type: 'binary' },
+    { modality: 'A', problem_type: 'binary' },
+  ]);
+  assert.deepEqual(traces[0].y, ['Clinical', 'A']);
+  assert.deepEqual(traces[0].x, [1, 2]);
+  assert.equal(traces[0].name, 'Binary classification (2)');
+});

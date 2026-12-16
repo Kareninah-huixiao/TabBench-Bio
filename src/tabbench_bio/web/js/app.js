@@ -1439,16 +1439,17 @@ function renderComposition() {
     ["classification", "Classification", "--muted"],
     ["regression", "Regression", "--violet"],
   ];
-  const modalities = [...new Set(DATA.datasets.map((dataset) => dataset.modality))]
+  const labels = row => row.modalities || [row.modality];
+  const modalities = [...new Set(DATA.datasets.flatMap(labels))]
     .sort((a, b) => {
-      const count = (modality) => DATA.datasets.filter((dataset) => dataset.modality === modality).length;
+      const count = modality => DATA.datasets.filter(row => labels(row).includes(modality)).length;
       return count(a) - count(b) || a.localeCompare(b);
     });
   const traces = [];
   for (const [type, label, color] of tasks) {
     const rows = DATA.datasets.filter(dataset => taskType(dataset) === type);
     if (!rows.length) continue;
-    const counts = modalities.map(modality => rows.filter(row => row.modality === modality).length);
+    const counts = modalities.map(modality => rows.filter(row => labels(row).includes(modality)).length);
     traces.push({
       type: "bar",
       orientation: "h",
@@ -1473,6 +1474,7 @@ function renderComposition() {
     legend: { orientation: "h", traceorder: "normal", x: 0, y: -0.2, font: { size: 12, color: css("--muted") } },
   });
   const chart = byId("composition-chart");
+  byId("composition-overlap").hidden = !modalities.includes("Clinical");
   Plotly.react(chart, traces, layout, PLOT_CONFIG).then(() => {
     chart.querySelectorAll(".ytick a").forEach(link => {
       link.style.fill = css("--ink");
@@ -1501,7 +1503,8 @@ function renderFailures() {
   const caps = [...new Set(DATA.cell_options.map(cell => budgetValue(cell.feature_cap)))].sort((a, b) => budgetRank(a) - budgetRank(b));
   const samples = [...new Set(DATA.cell_options.map(cell => budgetValue(cell.n_train)))].sort((a, b) => budgetRank(a) - budgetRank(b));
   const counts = new Map();
-  DATA.failure_summary.filter(row => row.model_id === modelId && (domain === "all" || row.modality === domain)).forEach(row => {
+  DATA.failure_summary.filter(row => row.model_id === modelId &&
+    (domain === "all" || row.modality === domain || (domain === "Clinical" && row.clinical))).forEach(row => {
     const key = `${row.model_id}|${row.cell}`;
     const sum = counts.get(key) || { pass: 0, fail: 0, skip: 0 };
     ["pass", "fail", "skip"].forEach(status => { sum[status] += row[status]; });

@@ -40,8 +40,25 @@ BioSource = (
     "chembl",
     "moleculenet",
     "metabolomics",
+    "clinical",
 )
 BioProblemType = ("binary", "multiclass", "regression")
+
+# A single primary modality keeps composition counts mutually exclusive.
+MODALITIES = {
+    "Gene Expression": "Gene expression",
+    "Metagenomic Functional Profile": "Metagenomics",
+    "Metagenomic Marker Presence": "Metagenomics",
+    "DNA Embedding": "GLM/PLM Embeddings",
+    "Protein Embedding": "GLM/PLM Embeddings",
+    "DNA Methylation": "DNA methylation",
+    "Methylation": "DNA methylation",
+    "SNP Genotype": "Genomic prediction",
+    "Molecular Fingerprint": "Molecular properties",
+    "Metabolomics": "Other",
+    "Mass Spectrometry": "Other",
+    "Misc": "Other",
+}
 
 #: Default eval metric per problem type (provenance only; the pipeline computes its own
 #: metric suite when ranking — this records the intended primary metric).
@@ -73,7 +90,7 @@ class BioDatasetSpec:
     source : str
         Which loader fetches it (``"geo" | "geo_matrix" | "fusionai" | "tcga" | "kaggle" |
         "openml" | "local" | "mgnify" | "metagenomics" | "tdc" | "gp" |
-        "chembl" | "moleculenet" | "metabolomics"``).
+        "chembl" | "moleculenet" | "metabolomics" | "clinical"``).
     fetch_id : str
         Source-specific identifier passed to the loader (GEO accession, optionally
         ``"<accession>@<GPL>"``; a ``geo_matrix`` accession for a streamed GEO series
@@ -83,12 +100,15 @@ class BioDatasetSpec:
         ``metagenomics`` MetAML disease code, e.g. ``"cirrhosis"``; or a curated
         Therapeutics Data Commons endpoint slug (e.g. ``"bbb_martins"``); a curated
         genomic-prediction crop; a ChEMBL target identifier; a Tox21 assay name;
-        or the metabolomics study accession ST001000.
+        the metabolomics study accession ST001000 or a clinical cohort recipe.
     data_type : str | None
         Curated biological data *modality* (e.g. ``"Gene Expression"``, ``"EEG"``,
         ``"Methylation"``, ``"Misc"``). Independent of :attr:`source` (where the data was
         fetched): this is *what kind of data it is*, and is what the site groups by as the
         "Dataset type" in the benchmark breakdown. ``None`` falls back to the source label.
+    clinical : bool
+        Also include this task in the Clinical slice. The primary data type remains
+        exclusive for composition counts and overall rankings.
     target : str | None
         Curated target column / characteristic key. ``None`` means *not yet curated* —
         the dataset cannot be built until set.
@@ -158,8 +178,15 @@ class BioDatasetSpec:
     download_sha256: str | None = None
     download_files: dict[str, dict[str, str]] | None = None
     notes: str = ""
+    clinical: bool = False
 
     def __post_init__(self) -> None:
+        if type(self.clinical) is not bool or (
+            self.clinical and self.data_type in (None, "Clinical")
+        ):
+            raise ValueError(
+                f"{self.bio_id}: clinical must be boolean and needs a primary modality"
+            )
         if self.train_prevalence_filter is not None:
             assert 0 < self.train_prevalence_filter <= 1, (
                 f"{self.bio_id}: train_prevalence_filter must be in (0, 1]"
@@ -210,6 +237,12 @@ class BioDatasetSpec:
     @property
     def is_classification(self) -> bool:
         return self.problem_type in ("binary", "multiclass")
+
+    @property
+    def modalities(self) -> tuple[str, ...]:
+        """Primary modality first, followed by any overlapping reporting slice."""
+        primary = MODALITIES.get(self.data_type, self.data_type or "Other")
+        return (primary, "Clinical") if self.clinical else (primary,)
 
     def validate_task(self, task: str) -> None:
         """Check the run's classification/regression assignment against the registry."""

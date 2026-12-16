@@ -292,7 +292,6 @@ def _dataset_overview(
             continue
         spec = get_spec(name)
         source = _display_source(spec.source)
-        data_type = spec.data_type
         task = spec.problem_type
         target = spec.target
         license_ = spec.license
@@ -324,7 +323,8 @@ def _dataset_overview(
         rows.append(
             {
                 "Dataset": spec.display_name or name,
-                "Type": data_type or "—",
+                "Type": spec.data_type or "—",
+                "Clinical": "Yes" if spec.clinical else "No",
                 "Source": source or "—",
                 "Task": task or "—",
                 "Target": target or "—",
@@ -477,8 +477,7 @@ def _build_breakdown(
         if get_spec is not None:
             try:
                 spec = get_spec(name)
-                # Group by the curated biological modality; fall back to the source label
-                # for datasets that have no data_type curated yet.
+                # This breakdown is a partition, so count only the primary modality.
                 data_type = spec.data_type or _display_source(spec.source)
                 task = spec.problem_type
             except Exception:
@@ -580,15 +579,15 @@ def _build_grid(out_dir: str) -> dict | None:
     caps = sorted({str(c) for c in df["max_features"].dropna()}, key=_sample_sort_key)
     samples = sorted({str(v) for v in df["n_train"]}, key=_sample_sort_key)
 
-    # Map each grid dataset to its biological domain (the curated data_type, falling back to
-    # the source label) so the client can restrict the Elo to one domain. Mirrors the
-    # Breakdown tab's grouping.
-    domain_of: dict[str, str] = {}
+    # Keep one row per result while allowing overlapping domain filters.
+    datasets_by_domain: dict[str, set[str]] = {}
     for ds in raw["dataset"].unique():
         spec = get_spec(ds)
-        domain_of[ds] = spec.data_type or _display_source(spec.source) or "—"
-    raw["__domain"] = raw["dataset"].map(domain_of)
-    distinct_domains = sorted(set(raw["__domain"]))
+        domain = spec.data_type or _display_source(spec.source) or "—"
+        datasets_by_domain.setdefault(domain, set()).add(ds)
+        if spec.clinical:
+            datasets_by_domain.setdefault("Clinical", set()).add(ds)
+    distinct_domains = sorted(datasets_by_domain)
     # "all" pools every grid dataset; per-domain options are added only when the run spans
     # more than one domain (otherwise they would just duplicate "all").
     domains = ["all"] + (distinct_domains if len(distinct_domains) > 1 else [])
@@ -623,9 +622,9 @@ def _build_grid(out_dir: str) -> dict | None:
                 if base_cell.empty:
                     continue
                 for domain in domains:
-                    cell = (
-                        base_cell if domain == "all" else base_cell[base_cell["__domain"] == domain]
-                    )
+                    cell = base_cell
+                    if domain != "all":
+                        cell = base_cell[base_cell["dataset"].isin(datasets_by_domain[domain])]
                     if cell.empty:
                         continue
                     rows = _cell_elo_rows(cell, metric)
@@ -763,6 +762,7 @@ _REG_COLS = _FIXED_COLS + [
 _DATASET_COLS = [
     _col("Dataset", "Dataset", "str", fixed=True),
     _col("Type", "Type", "str", fixed=True),
+    _col("Clinical", "Clinical", "str"),
     _col("Source", "Source", "str", fixed=True),
     _col("Task", "Task", "str", fixed=True),
     _col("Target", "Target", "str"),
@@ -1045,6 +1045,7 @@ def _samples_features_figdata(datasets):
         {
             "display": str(r["Dataset"]),
             "modality": str(r[modality_col]) if modality_col else "TabBench-Bio",
+            "clinical": r.get("Clinical") == "Yes",
             "x": int(r["__p"]),
             "y": int(r["__n"]),
         }
@@ -1250,6 +1251,7 @@ def build_site(
         "rows": [{c["key"]: _clean(r.get(c["key"])) for c in _DATASET_COLS} for r in datasets],
         "filters": [
             {"column": "Type", "label": "Dataset type"},
+            {"column": "Clinical", "label": "Clinical"},
             {"column": "Source", "label": "Source"},
             {"column": "Task", "label": "Task"},
         ],

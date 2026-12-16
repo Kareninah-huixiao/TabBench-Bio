@@ -522,6 +522,8 @@ class TabBenchBio:
             )
         # HDLSS sample-size axis: thin the TRAIN partition only (stratified), before the
         # train-fit feature prep so feature selection sees exactly the rows the model will.
+        if is_bio_dataset(dataset_name) and get_spec(dataset_name).source == "clinical":
+            self._training_groups[dataset_name] = pd.Series(dataset.groups)
         train = self._subsample_train(train, key)
         return self._fit_apply_features(train, test, key)
 
@@ -532,7 +534,9 @@ class TabBenchBio:
         row and the remaining budget is shared in proportion to class frequency, so the
         class marginal is preserved even at tiny ``N`` (when ``N`` is below the class count
         the ``N`` largest classes each contribute one row). Regression takes a plain random
-        draw. Deterministic in ``random_state``; the held-out test set is never touched.
+        draw. For the clinical tasks, retain the first draw that also
+        allows a whole training group to be held out for model selection when
+        the class allocations permit it. The outer test set is never touched.
         """
         n = self.train_subsample
         if n is None or len(train) <= n:
@@ -540,6 +544,7 @@ class TabBenchBio:
 
         dataset_name, _ = self.split_key(key)
         label_col = train.columns[-1]
+        clinical = is_bio_dataset(dataset_name) and get_spec(dataset_name).source == "clinical"
         if dataset_name in self.dataset_names_regression:
             return train.sample(n=n, random_state=self.random_state)
 
@@ -569,13 +574,29 @@ class TabBenchBio:
                     deficit -= 1
                 i += 1
 
-        frames = [
-            train[y == cls].sample(n=per[cls], random_state=self.random_state)
-            for cls in classes
-            if per[cls] > 0
-        ]
-        # Shuffle so row order doesn't encode the per-class grouping.
-        return pd.concat(frames).sample(frac=1, random_state=self.random_state)
+        groups = None
+        if min(per.values()) >= 2 and clinical:
+            groups = self.training_groups(key, train)
+            assert groups is not None
+        # A rare class can land entirely in one group at n=20. Keep the same
+        # per-class quotas for every draw and use no features or model scores.
+        for attempt in range(100):
+            seed = self.random_state + attempt
+            # Keep the original frame sampling and ordering on the first draw.
+            chosen = pd.concat(
+                [
+                    train[y == cls].sample(n=per[cls], random_state=seed)
+                    for cls in classes
+                    if per[cls] > 0
+                ]
+            )
+            if groups is not None:
+                counts_by_group = pd.crosstab(groups.loc[chosen.index], chosen[label_col])
+                complete = (counts_by_group > 0) & (counts_by_group < counts_by_group.sum())
+                if not complete.all(axis=1).any():
+                    continue
+            return chosen.sample(frac=1, random_state=self.random_state)
+        raise ValueError(f"{key}: no stratified sample permits a grouped inner holdout")
 
     def _split(self, data_df: DataFrame, dataset_name: str, dataset) -> tuple[DataFrame, DataFrame]:
         """Train/test split: k-fold when ``cv_folds`` is set, else holdout.
@@ -677,6 +698,7 @@ class TabBenchBio:
 
         1. **Drop high-missingness features** missing in more than
            :data:`_MAX_FEATURE_MISSING_FRAC` of *training* rows (too sparse to use).
+           Clinical tasks also drop training-constant columns, including unseen codes.
         2. **Random feature cap** to ``bio_max_features`` columns, drawn uniformly at
            random rather than by variance; bounds compute while preserving the HDLSS
            character and without the expression-level bias a variance rank would introduce.
@@ -695,9 +717,8 @@ class TabBenchBio:
         n_start = X_train.shape[1]
 
         dataset_name = self.split_key(key)[0]
-        prevalence = (
-            get_spec(dataset_name).train_prevalence_filter if is_bio_dataset(dataset_name) else None
-        )
+        spec = get_spec(dataset_name) if is_bio_dataset(dataset_name) else None
+        prevalence = spec.train_prevalence_filter if spec else None
         if prevalence is not None:
             # Estimate prevalence after training subsampling, before the feature cap.
             cols = X_train.columns[(X_train.notna() & X_train.ne(0)).mean() >= prevalence]
@@ -709,6 +730,13 @@ class TabBenchBio:
         n_dropped = int((~keep_mask).sum())
         if n_dropped:
             cols = X_train.columns[keep_mask]
+            X_train, X_test = X_train[cols], X_test[cols]
+
+        # A diagnosis code, category or species seen only in a held-out hospital
+        # or study must not consume feature budget or expose a test-only marker.
+        if spec and spec.source == "clinical":
+            cols = X_train.columns[X_train.max() > X_train.min()]
+            assert len(cols), f"{key}: no varying clinical features in training"
             X_train, X_test = X_train[cols], X_test[cols]
 
         # 2. Feature cap by uniform random subsampling (not variance ranking). On

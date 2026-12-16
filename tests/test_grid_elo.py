@@ -30,16 +30,27 @@ def test_grid_elo_uses_fold_wins_while_surfaces_use_means(tmp_path, monkeypatch)
     frame.to_csv(tmp_path / "data" / "feature_grid_metrics.csv", index=False)
     monkeypatch.setattr(site, "is_bio_dataset", lambda _: True)
     monkeypatch.setattr(
-        site, "get_spec", lambda name: SimpleNamespace(data_type=name.title(), source="local")
+        site,
+        "get_spec",
+        lambda name: SimpleNamespace(
+            data_type="Mass Spectrometry" if name == "synthetic" else "Metabolomics",
+            clinical=name == "synthetic",
+        ),
     )
     monkeypatch.setattr(site, "_dataset_display", lambda value: value)
 
     grid = site._build_grid(str(tmp_path))
     expected = compute_elo(fold_scores(frame, None)).set_index("model_id")["Elo"].to_dict()
-    for domain in ["all", "Synthetic", "Other"]:
+    for domain in ["all", "Mass Spectrometry", "Metabolomics"]:
         actual = {row["model_id"]: row["Elo"] for row in grid["elo"][f"f1_macro|2000|100|{domain}"]}
         assert actual == expected
         assert actual["LR"] > actual["RF"] == 1000
+    assert (
+        grid["elo"]["f1_macro|2000|100|Clinical"]
+        == grid["elo"]["f1_macro|2000|100|Mass Spectrometry"]
+    )
+    assert {row["n_targets"] for row in grid["elo"]["f1_macro|2000|100|Clinical"]} == {1}
+    assert {row["n_targets"] for row in grid["elo"]["f1_macro|2000|100|all"]} == {2}
     surface = grid["surface"]["synthetic"]["f1_macro"]
     assert surface["LR"]["z"][0][0] == pytest.approx(0.406)
     assert surface["RF"]["z"][0][0] == pytest.approx(0.6)

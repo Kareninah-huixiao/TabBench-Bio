@@ -64,6 +64,26 @@ test('dataset details show the task type and preserve filters and budgets', asyn
   assert.equal(vm.runInContext('datasetLink("GEO-Y")', ctx), 'https://tabbench-bio.eu/datasets/geo-y/?p=2000&metric=f1_macro');
 });
 
+test('Clinical filters overlap existing modalities without duplicating datasets', () => {
+  const { ctx } = context('datasets');
+  vm.runInContext(datasets, ctx);
+  vm.runInContext(`
+    DATA = { datasets: [
+      {dataset_id: "a", display_name: "A", modality: "Gene expression", modalities: ["Gene expression", "Clinical"]},
+      {dataset_id: "b", display_name: "B", modality: "Gene expression"},
+      {dataset_id: "c", display_name: "C", modality: "Other", modalities: ["Other", "Clinical"]}
+    ] };
+    byId("dataset-sort").value = "display_name";
+  `, ctx);
+  function ids(modality) {
+    ctx.filterModality = modality;
+    return vm.runInContext('byId("dataset-modality").value = filterModality; filteredDatasetRows().map(r => r.dataset_id).join("")', ctx);
+  }
+  assert.equal(ids(""), "abc");
+  assert.equal(ids("Clinical"), "ac");
+  assert.equal(ids("Gene expression"), "ab");
+});
+
 test('model switching navigates to the selected card while retaining controls', async () => {
   const { ctx, elements } = context('model', '?p=2000&compare=XT', {entityId: 'RF'});
   await vm.runInContext(`
