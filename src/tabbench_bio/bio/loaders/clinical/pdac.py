@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from tabbench_bio.io_utils import download_file
+from tabbench_bio.io_utils import atomic_write_json, download_file
 
 from .molecular import _survival
 from .tissue import expression_panel, gene_map, geo_metadata
@@ -59,6 +59,19 @@ def _verify(project, manifest):
         raise ValueError(f"{project}: clinical or RNA source manifest changed ({digest})")
 
 
+def _manifest(root, project, fetch, *args):
+    """Keep verified metadata in the private raw cache for offline reassembly."""
+    path = root / f"{project}-{_MANIFESTS[project]}.json"
+    if path.is_file():
+        records = json.loads(path.read_text(encoding="utf-8"))
+        _verify(project, records)
+        return records
+    records = fetch(project, *args)
+    _verify(project, records)
+    atomic_write_json(path, records)
+    return records
+
+
 def _fetch(root, assets):
     def fetch(item):
         filename, (url, checksum) = item
@@ -84,7 +97,7 @@ def _gdc_manifest(project, whitelist):
         ],
     }
     fields = (
-        "file_id,md5sum,cases.submitter_id,cases.demographic.vital_status,"
+        "file_id,md5sum,cases.submitter_id,cases.index_date,cases.demographic.vital_status,"
         "cases.demographic.days_to_death,cases.diagnoses.days_to_last_follow_up,"
         "cases.follow_ups.days_to_follow_up,cases.samples.sample_type,cases.samples.submitter_id"
     )
@@ -107,6 +120,9 @@ def _gdc_manifest(project, whitelist):
         ]
         if not primary or patient not in whitelist:
             continue
+        # A CPTAC aliquot can pool several primary samples from one patient.
+        assert len(primary) == len(case["samples"]), "Mixed GDC tissue types"
+        assert case["index_date"] == "Diagnosis", "Unexpected GDC survival origin"
         demo = case["demographic"]
         status = demo["vital_status"].lower()
         # Missing death times must never be replaced with a last-contact date.
@@ -122,8 +138,7 @@ def _gdc_manifest(project, whitelist):
 
 
 def _gdc(root, project, whitelist):
-    records = _gdc_manifest(project, whitelist)
-    _verify(project, records)
+    records = _manifest(root, project, _gdc_manifest, whitelist)
     m = pd.DataFrame(records, columns=["patient", "sample", "file", "md5", "status", "days"])
     m = m.drop_duplicates("patient").set_index("patient")
     assert set(m.index) == whitelist
@@ -167,9 +182,27 @@ def _deduplicate_counts(frame):
     return unique.groupby("gene_id").raw_read_count.sum()
 
 
+def _eligible_specimen(s, diagnosis):
+    """Apply the same pathology and collection rules before ranking either cohort."""
+    if not s.specimen_type.startswith("Primary tumour"):
+        return False
+    histology = s.tumour_histological_type.lower()
+    if "acinar" in histology or "ampull" in diagnosis.lower() or "ampull" in histology:
+        return False
+    assert s.tumour_confirmed in {"yes", "no", ""}
+    # PACA-AU often supplies a specific invasive histology without a separate
+    # confirmation. A primary-site label alone cannot override a negative flag.
+    if s.tumour_confirmed == "no" and not (
+        "carcinoma" in histology or "with invasion" in histology
+    ):
+        return False
+    if s.specimen_donor_treatment_type not in {"", "no treatment", "surgery"}:
+        return False
+    return s.specimen_interval == "" or 0 <= int(s.specimen_interval) <= 90
+
+
 def _icgc(root, project):
-    keys = _icgc_manifest(project)
-    _verify(project, keys)
+    keys = _manifest(root, project, _icgc_manifest)
     files = {"_".join(k.split("/")[3:]): (_ICGC + k, checksum) for k, checksum in keys.items()}
     _fetch(root, files)
 
@@ -185,8 +218,9 @@ def _icgc(root, project):
                     rows.extend(line.rstrip("\n").split("\t") for line in stream)
         return pd.DataFrame(rows, columns=header(kind))
 
-    donors = metadata("donor").set_index("icgc_donor_id", verify_integrity=True)
-    specimens = metadata("specimen").set_index("icgc_specimen_id", verify_integrity=True)
+    donors = metadata("donor").set_index("icgc_donor_id")
+    specimens = metadata("specimen").set_index("icgc_specimen_id")
+    assert donors.index.is_unique and specimens.index.is_unique
     status = donors.donor_vital_status.replace("deceased", "dead")
     days = pd.to_numeric(donors.donor_survival_time.replace("", np.nan))
     follow = pd.to_numeric(donors.donor_interval_of_last_followup.replace("", np.nan))
@@ -212,23 +246,16 @@ def _icgc(root, project):
         for (specimen, sample), df in frame.groupby(["icgc_specimen_id", "icgc_sample_id"]):
             s = specimens.loc[specimen]
             assert s.icgc_donor_id == donor
-            if not s.specimen_type.startswith("Primary tumour"):
+            if not _eligible_specimen(s, donors.at[donor, "donor_diagnosis_icd10"]):
                 continue
+            assert not s.specimen_interval or int(s.specimen_interval) < days.at[donor]
             counts = _deduplicate_counts(df.loc[df.gene_id.str.startswith("ENSG")])
             if (counts > 0).sum() <= 1000:
                 continue
             rank = (s.specimen_type != "Primary tumour - solid tissue", -counts.sum(), sample)
-            candidates[rank] = (counts, s.tumour_histological_type)
+            candidates[rank] = counts
         if candidates:
-            counts, histology = candidates[min(candidates)]
-            if project == "PACA-AU" and "acinar" in histology.lower():
-                continue
-            if (
-                project == "PACA-CA"
-                and "ampull" in donors.at[donor, "donor_diagnosis_icd10"].lower()
-            ):
-                continue
-            selected[donor] = counts
+            selected[donor] = candidates[min(candidates)]
     return pd.DataFrame(selected).fillna(0), y.loc[list(selected)]
 
 
@@ -253,9 +280,7 @@ def pdac(root):
     tcga = set(pd.read_csv(root / "nicolle.txt", sep="\t")["Tumor Sample ID"].str[:12])
     cptac = set(pd.read_json(root / "cao.json").patientId)
     assert len(tcga) == 150 and len(cptac) == 140
-    hgnc = gene_map(root, coding=True)
-    hgnc = hgnc.loc[~hgnc.ensembl_gene_id.isin(_AMBIGUOUS)]
-    mapping = hgnc.drop_duplicates("ensembl_gene_id").set_index("ensembl_gene_id").symbol
+    mapping = gene_map(root, "ensembl_gene_id", coding=True).drop(_AMBIGUOUS, errors="ignore")
     parts = {}
     for name, (counts, y) in {
         "TCGA-PAAD": _gdc(root, "TCGA-PAAD", tcga),

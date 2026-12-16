@@ -24,9 +24,12 @@ def divine(root):
 
         def table(name):
             with archive.open(f"bruigtp-DIVINE-datasets-b2101ad/data/{name}.csv") as stream:
-                return pd.read_csv(stream).set_index("record_id", verify_integrity=True)
+                frame = pd.read_csv(stream).set_index("record_id")
+                assert frame.index.is_unique
+                return frame
 
         follow = table("end_followup")
+        assert follow[["exitus", "discharge"]].isin(["Yes", "No"]).all().all()
         symptoms = table("symptoms").loc[follow.index, "symptoms_days"]
         # Exclude unconfirmed outcomes and symptom onset after admission.
         keep = (follow.exitus.eq("Yes") ^ follow.discharge.eq("Yes")) & ~symptoms.gt(0)
@@ -58,7 +61,14 @@ def divine(root):
         )
     )
     assert X.shape == (5789, 56)
+    assert X.sex.dropna().isin(["Male", "Female"]).all()
     X["sex"] = X.sex.map({"Female": 0, "Male": 1})
+    # Hospital E records a uniform negative for these fields. Treat those
+    # blocks as unavailable, without estimating prevalence from held-out data.
+    site_e = follow.loc[X.index, "center"].eq("Hospital E")
+    undocumented = ["alcohol", "mild_kidney_disease", "coronary_disease", "depression", "frailty"]
+    assert site_e.sum() == 532 and X.loc[site_e, undocumented].eq("No").all().all()
+    X.loc[site_e, undocumented] = np.nan
     X = _indicators(X, ["frailty", "smoker"])
     for col in X.select_dtypes(exclude="number"):
         assert X[col].dropna().isin(["Yes", "No"]).all(), col
@@ -71,13 +81,15 @@ _STAY = "patientunitstayid"
 
 def _admissions(patient):
     # Same-year hospitalization order is unavailable. Use a fixed ID tie-break.
+    assert patient.uniquepid.notna().all()
     deaths = patient.loc[patient.unitdischargestatus.eq("Expired"), "patienthealthsystemstayid"]
     m = (
         patient.loc[patient.unitvisitnumber.eq(1)]
         .sort_values(["uniquepid", "hospitaldischargeyear", "patienthealthsystemstayid", _STAY])
         .drop_duplicates("uniquepid")
-        .set_index(_STAY, verify_integrity=True)
+        .set_index(_STAY)
     )
+    assert m.index.is_unique
     m["age"] = pd.to_numeric(m.age.replace("> 89", "90"))
     contradiction = m.hospitaldischargestatus.eq("Alive") & m.patienthealthsystemstayid.isin(deaths)
     return m.loc[
@@ -112,7 +124,11 @@ def _blood_pressure(vitals):
     }
     for col, limits in bounds.items():
         v[col] = v[col].where(v[col].between(*limits))
-    v.loc[v.noninvasivesystolic < v.noninvasivediastolic, list(bounds)] = np.nan
+    v.loc[v.noninvasivesystolic <= v.noninvasivediastolic, list(bounds)] = np.nan
+    invalid_mean = (v.noninvasivemean > v.noninvasivesystolic) | (
+        v.noninvasivemean < v.noninvasivediastolic
+    )
+    v.loc[invalid_mean, "noninvasivemean"] = np.nan
     summary = v.groupby(_STAY)[list(bounds)].agg(["mean", "min", "max", "last"])
     summary.columns = [f"{col}_{stat}" for col, stat in summary.columns]
     return summary
@@ -127,6 +143,18 @@ def _hospital_blocks(hospitals):
         loads[fold] += count
         block[site] = f"hospital_block_{fold + 1}"
     return hospitals.map(block)
+
+
+def _event_codes(frame, path, prefix, stays):
+    """Keep distinct concepts with a shared leaf and distinguish unrecorded stays."""
+    assert frame[path].notna().all()
+    codes = pd.crosstab(frame[_STAY], frame[path]).clip(upper=1)
+    # Brackets and less-than signs are reserved in XGBoost feature names.
+    codes.columns = codes.columns.str.translate(str.maketrans({"[": "(", "]": ")", "<": "lt"}))
+    assert codes.columns.is_unique
+    codes = codes.add_prefix(prefix + "_").reindex(stays, fill_value=0)
+    codes[prefix + "_recorded"] = stays.isin(frame[_STAY]).astype(int)
+    return codes
 
 
 def eicu(root):
@@ -148,7 +176,7 @@ def eicu(root):
     history = history.loc[
         history.pasthistoryoffset.le(360)
         & history.pasthistoryenteredoffset.le(360)
-        & history.pasthistoryvalue.ne("Performed")
+        & ~history.pasthistoryvalue.isin(["Performed", "Not Performed", "Not Obtainable"])
     ]
     dx = events("admissionDx")
     dx = dx.loc[
@@ -156,9 +184,8 @@ def eicu(root):
         & ~dx.admitdxpath.str.contains(r"Additional APACHE\s+Information", na=True)
         & ~dx.admitdxname.isin(["Yes", "No", "none"])
     ]
-    for frame, field in [(history, "pasthistoryvalue"), (dx, "admitdxname")]:
-        codes = pd.crosstab(frame[_STAY], frame[field]).clip(upper=1).add_prefix(field + "_")
-        X = X.join(codes.reindex(X.index, fill_value=0))
+    X = X.join(_event_codes(history, "pasthistorypath", "history", X.index))
+    X = X.join(_event_codes(dx, "admitdxpath", "diagnosis", X.index))
     return X, m.hospitaldischargestatus.eq("Expired").astype(int), _hospital_blocks(m.hospitalid)
 
 
@@ -185,7 +212,8 @@ _PANELS = {
 
 def _cycle(root, suffix):
     def read(panel):
-        df = pd.read_sas(root / f"{panel}_{suffix}.xpt").set_index("SEQN", verify_integrity=True)
+        df = pd.read_sas(root / f"{panel}_{suffix}.xpt").set_index("SEQN")
+        assert df.index.is_unique
         return df.select_dtypes(include="number").mask(lambda x: x.abs() < 1e-30, 0)
 
     panels = [read(name)[cols.split()] for name, cols in _PANELS.items()]
@@ -209,6 +237,17 @@ def _cycle(root, suffix):
     return m.loc[keep].drop(columns=["WTSAF2YR", "LBXIN", "PHAFSTHR", "PHAFSTMN"])
 
 
+def _pressure_average(readings, *, diastolic):
+    """NHANES physician manual, section 3. Use only observed attempts."""
+    observed = readings.notna()
+    subsequent = readings.where(observed.cumsum(axis=1).gt(1))
+    average = subsequent.mean(axis=1).fillna(readings.mean(axis=1))
+    if diastolic:
+        mixed = readings.eq(0).any(axis=1) & readings.gt(0).any(axis=1)
+        average = average.mask(mixed, readings.where(readings.gt(0)).mean(axis=1))
+    return average
+
+
 def nhanes(root):
     m = pd.concat(
         [
@@ -221,7 +260,7 @@ def nhanes(root):
     y, groups = np.log(m.pop("LBXGH")), m.pop("cycle")
     for field in ("BPXSY", "BPXDI"):
         cols = [f"{field}{i}" for i in range(1, 5)]
-        m[field] = m[cols].mean(axis=1)
+        m[field] = _pressure_average(m[cols], diastolic=field == "BPXDI")
         m = m.drop(columns=cols)
     m["DMDEDUC2"] = m.DMDEDUC2.replace({7: np.nan, 9: np.nan})
     return _indicators(m, ["RIDRETH1", "DMDEDUC2"]), y, groups

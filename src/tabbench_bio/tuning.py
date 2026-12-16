@@ -277,27 +277,28 @@ def selection_split(frame, groups, spec, classification):
         n_groups = int(groups.nunique())
         assert n_groups >= 2, "Inner grouped split requires at least two biological groups"
         group_test_size = max(1, min(n_groups - 1, round(n_groups * spec["validation_fraction"])))
-        n_candidates = 16 if classification else 1
         splitter = GroupShuffleSplit(
-            n_splits=n_candidates, test_size=group_test_size, random_state=spec["seed"]
+            n_splits=16, test_size=group_test_size, random_state=spec["seed"]
         )
         all_classes = set(y)
-        chosen = None
-        valid_found = False
-        for cand_train, cand_valid in splitter.split(frame, y, groups):
-            chosen = (cand_train, cand_valid)
-            if not classification or (
-                set(y.iloc[cand_train]) == all_classes == set(y.iloc[cand_valid])
-            ):
-                valid_found = True
+        # Preserve the first valid draw. A whole study can have just one row
+        # left after subsampling, even when other studies are large enough.
+        for train, valid in splitter.split(frame, y, groups):
+            if min(len(train), len(valid)) < 2:
+                continue
+            if not classification or set(y.iloc[train]) == all_classes == set(y.iloc[valid]):
                 break
-        if classification and not valid_found:
-            train, valid = _class_aware_group_split(
-                y, groups, spec["validation_fraction"], spec["seed"]
-            )
         else:
-            assert chosen is not None
-            train, valid = chosen
+            if classification:
+                train, valid = _class_aware_group_split(
+                    y, groups, spec["validation_fraction"], spec["seed"]
+                )
+            else:
+                sizes = groups.value_counts()
+                feasible = sizes[sizes.between(2, len(frame) - 2)]
+                assert not feasible.empty, "Inner split is too small"
+                held_out = groups.eq(feasible.index[0]).to_numpy()
+                train, valid = positions[~held_out], positions[held_out]
         assert set(groups.iloc[train]).isdisjoint(groups.iloc[valid])
     elif classification:
         counts = y.value_counts()

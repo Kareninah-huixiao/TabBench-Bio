@@ -292,7 +292,6 @@ def _dataset_overview(
             continue
         spec = get_spec(name)
         source = _display_source(spec.source)
-        data_type = f"{spec.data_type} · Clinical" if spec.clinical else spec.data_type
         task = spec.problem_type
         target = spec.target
         license_ = spec.license
@@ -324,7 +323,8 @@ def _dataset_overview(
         rows.append(
             {
                 "Dataset": spec.display_name or name,
-                "Type": data_type or "—",
+                "Type": spec.data_type or "—",
+                "Clinical": "Yes" if spec.clinical else "No",
                 "Source": source or "—",
                 "Task": task or "—",
                 "Target": target or "—",
@@ -762,6 +762,7 @@ _REG_COLS = _FIXED_COLS + [
 _DATASET_COLS = [
     _col("Dataset", "Dataset", "str", fixed=True),
     _col("Type", "Type", "str", fixed=True),
+    _col("Clinical", "Clinical", "str"),
     _col("Source", "Source", "str", fixed=True),
     _col("Task", "Task", "str", fixed=True),
     _col("Target", "Target", "str"),
@@ -1044,6 +1045,7 @@ def _samples_features_figdata(datasets):
         {
             "display": str(r["Dataset"]),
             "modality": str(r[modality_col]) if modality_col else "TabBench-Bio",
+            "clinical": r.get("Clinical") == "Yes",
             "x": int(r["__p"]),
             "y": int(r["__n"]),
         }
@@ -1249,6 +1251,7 @@ def build_site(
         "rows": [{c["key"]: _clean(r.get(c["key"])) for c in _DATASET_COLS} for r in datasets],
         "filters": [
             {"column": "Type", "label": "Dataset type"},
+            {"column": "Clinical", "label": "Clinical"},
             {"column": "Source", "label": "Source"},
             {"column": "Task", "label": "Task"},
         ],

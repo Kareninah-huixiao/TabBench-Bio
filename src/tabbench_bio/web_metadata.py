@@ -10,7 +10,7 @@ from xml.sax.saxutils import escape
 from tabbench_bio.io_utils import read_lf_bytes
 from tabbench_bio.releases import LATEST_RESULTS_URL
 from tabbench_bio.resources import resource_root
-from tabbench_bio.static_pages import detail_url, model_label, write_static_pages
+from tabbench_bio.static_pages import detail_url, modality_links, model_label, write_static_pages
 
 SKILL_NAME = "biomedical-tabular-model-selection"
 
@@ -62,7 +62,9 @@ def build_llms_text(dashboard: dict[str, object], project_url: str) -> str:
     meta = dashboard["meta"]
     datasets = dashboard["datasets"]
     task_counts = Counter(str(row["task"]).lower() for row in datasets)
-    modality_counts = Counter(str(row["modality"]) for row in datasets)
+    modality_counts = Counter(
+        label for row in datasets for label in row.get("modalities", [row["modality"]])
+    )
     modality_summary = ", ".join(
         f"{modality}: {count}" for modality, count in sorted(modality_counts.items())
     )
@@ -357,7 +359,7 @@ def write_dataset_registry_summary(site_dir: Path) -> None:
             f'<a class="dataset-name dataset-link" href="{escape(detail)}">'
             f"{escape(dataset['display_name'])}</a>"
             f'<span class="dataset-id">{escape(dataset["dataset_id"])}</span>',
-            escape(" · ".join(dataset.get("modalities", [dataset["modality"]]))),
+            modality_links(dataset),
             escape(dataset["target"]),
             escape(dataset["task"]),
             source,

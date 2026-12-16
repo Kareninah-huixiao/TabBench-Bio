@@ -6,6 +6,7 @@ import csv
 import gzip
 import hashlib
 import tarfile
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -14,25 +15,42 @@ import pandas as pd
 def geo_metadata(path):
     with gzip.open(path, "rt", encoding="utf-8") as stream:
         fields = {}
+        characteristics = []
         for row in csv.reader(stream, delimiter="\t"):
             if not row:
                 continue
             key, *values = row
             if key == "!series_matrix_table_begin":
                 break
-            if key == "!Sample_geo_accession":
-                fields["gsm"] = values
-            if key == "!Sample_title":
-                fields["title"] = values
-            if key == "!Sample_supplementary_file":
-                fields["idat"] = values
-            if key == "!Sample_characteristics_ch1":
-                name = values[0].partition(":")[0].lower()
-                fields[name] = [v.partition(":")[2].strip() for v in values]
-    return pd.DataFrame(fields).set_index("gsm", verify_integrity=True)
+            if key in ("!Sample_geo_accession", "!Sample_title"):
+                name = "gsm" if key == "!Sample_geo_accession" else "title"
+                assert name not in fields
+                fields[name] = values
+            elif key == "!Sample_supplementary_file":
+                # Red and green IDAT filenames carry the same slide identifier.
+                fields.setdefault("idat", values)
+            elif key == "!Sample_characteristics_ch1":
+                characteristics.append(values)
+    # GEO can reorder fields between samples within the same series.
+    n = len(fields["gsm"])
+    for values in characteristics:
+        assert len(values) == n, "Misaligned GEO metadata"
+        for i, value in enumerate(values):
+            if not value.strip():
+                continue
+            name, sep, content = value.partition(":")
+            name = name.strip().lower()
+            assert sep and name and name not in {"gsm", "title", "idat"}, value
+            if name not in fields:
+                fields[name] = [None] * n
+            assert fields[name][i] in (None, content.strip()), f"Conflicting GEO field: {name}"
+            fields[name][i] = content.strip()
+    m = pd.DataFrame(fields).set_index("gsm")
+    assert m.index.is_unique and m.index.notna().all() and (m.index != "").all()
+    return m
 
 
-def gene_map(root, *, coding=False):
+def gene_map(root, source, *, coding=False):
     df = pd.read_csv(
         root / "hgnc.txt",
         sep="\t",
@@ -40,9 +58,12 @@ def gene_map(root, *, coding=False):
         keep_default_na=False,
         usecols=["symbol", "entrez_id", "ensembl_gene_id", "locus_group", "status"],
     )
+    df = df.loc[df.status.eq("Approved") & df[source].ne("") & df.symbol.ne("")]
+    # Discard every ambiguous ID before filtering by biotype.
+    df = df.loc[~df[source].duplicated(keep=False)]
     if coding:
-        df = df.loc[df.status.eq("Approved") & df.locus_group.eq("protein-coding gene")]
-    return df
+        df = df.loc[df.locus_group.eq("protein-coding gene")]
+    return df.set_index(source).symbol
 
 
 def expression_panel(parts):
@@ -68,20 +89,16 @@ def _epos(path):
         for member in archive:
             if not member.isfile():
                 continue
-            gsm = member.name.split("_")[0]
+            gsm = Path(member.name).name.split("_")[0]
             assert gsm not in columns
             with gzip.open(archive.extractfile(member)) as stream:
                 columns[gsm] = pd.read_csv(stream, sep="\t", header=None, index_col=0)[1]
     return pd.DataFrame(columns)
 
 
-# The six VCU normal controls are inferred from the published baseline table
-# and histology. NAS alone misses two of them.
-_VCU_CONTROLS = ["GSM3758073", "GSM3758074", "GSM3758075", "GSM3758076", "GSM3758077", "GSM3758082"]
-
-
 def fibrosis(root):
-    hgnc = gene_map(root)
+    ensembl = gene_map(root, "ensembl_gene_id")
+    entrez = gene_map(root, "entrez_id")
     parts = {}
     for study, filename in {
         "GSE135251": "RAW.tar",
@@ -99,7 +116,11 @@ def fibrosis(root):
         else:
             counts = pd.read_csv(path, sep="," if "csv" in filename else "\t", index_col=0)
             if study == "GSE130970":
-                m = m.drop(index=_VCU_CONTROLS)
+                # VCU reports six controls without identifying them individually.
+                # Exclude all seven plausible controls, including the ambiguous F0.
+                possible_control = m["steatosis grade"].eq("0") & m["fibrosis stage"].eq("0")
+                assert possible_control.sum() == 7
+                m = m.loc[~possible_control]
                 ids = m.title
             elif study == "GSE240729":
                 ids = "s" + m.title
@@ -109,8 +130,7 @@ def fibrosis(root):
                     m = m.loc[m["fibrosis stage"].ne("normal liver histology")]
                 ids = m.title.str.split().str[-1]
         assert ids.is_unique and counts.columns.is_unique
-        source = "entrez_id" if study == "GSE130970" else "ensembl_gene_id"
-        mapping = hgnc.drop_duplicates(source).set_index(source).symbol
+        mapping = entrez if study == "GSE130970" else ensembl
         counts = counts.loc[:, ids]
         counts.columns = m.index
         symbols = counts.index.astype(str).str.split(".").str[0].map(mapping)
@@ -168,7 +188,9 @@ def placenta(root):
         m = geo_metadata(path)
         if study == "GSE100197":
             m = m.loc[m["pathology group"].ne("REPLICATE") & m["450k plate"].ne("WG0022048-MSA4")]
-            assert len(m) == 82 and m["subject id"].is_unique
+            subjects = m["subject id"].str.replace(r"r\d*$", "", regex=True)
+            assert len(m) == 82 and subjects.notna().all() and subjects.is_unique
+        assert m[field].notna().all()
         m = m.loc[m[field].ne("NA")]
         y = m[field].astype(float)
         if study == "GSE98224":

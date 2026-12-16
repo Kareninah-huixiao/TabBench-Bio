@@ -44,6 +44,7 @@ def _assemble(spec, X, y, groups):
         assert (pd.crosstab(groups, y) > 0).all().all(), "Class missing from a clinical group"
     X = X.astype("float32")
     assert not np.isinf(X.to_numpy()).any() and X.notna().any(axis=1).all()
+    assert not X.duplicated().any(), "Duplicate clinical feature profiles"
     order = np.random.default_rng(42).permutation(len(X))
     return BioRawDataset(
         bio_id=spec.bio_id,

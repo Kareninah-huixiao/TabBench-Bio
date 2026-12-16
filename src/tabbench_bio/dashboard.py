@@ -196,7 +196,7 @@ def write_dashboard_payload(path: Path, dashboard: dict) -> None:
 
     home = {key: payload[key] for key in ("meta", "progress", "models", "analysis_view_files")}
     home["datasets"] = [
-        {key: row[key] for key in ("task", "problem_type", "modality")}
+        {key: row[key] for key in ("task", "problem_type", "modality", "modalities") if key in row}
         for row in payload["datasets"]
     ]
     home["cv_folds"] = max(
@@ -236,6 +236,7 @@ def write_dashboard_payload(path: Path, dashboard: dict) -> None:
     }
     if any(row.get("clinical") for row in payload["failure_summary"]):
         model_pages["failure_domains"].append("Clinical")
+        model_pages["failure_domains"].sort()
     by_model = {
         model: {"domain_elo": [], "model_card_coverage": [], "failure_summary": []}
         for model in payload["models"]

@@ -8,6 +8,11 @@ let DATASET_SCORES = [];
 
 function sourceLabel(source) { return SOURCE_LABELS[source] || source; }
 function datasetModalities(row) { return row.modalities || [row.modality]; }
+function modalityLinks(row) {
+  return datasetModalities(row).map(label =>
+    `<a class="modality-link" href="${siteUrl("datasets/")}?modality=${encodeURIComponent(label)}">${escapeHtml(label)}</a>`
+  ).join(" ");
+}
 function filterValues(row, key) {
   if (key === "modality") return datasetModalities(row);
   return [key === "source" ? sourceLabel(row.source) : row[key]];
@@ -43,7 +48,7 @@ function renderDatasetRegistry() {
   byId("dataset-result-count").textContent = `${rows.length} of ${DATA.datasets.length} datasets`;
   byId("dataset-table").innerHTML = rows.length ? rows.map(row => `<tr>
     <td><a class="dataset-name dataset-link" href="${escapeHtml(datasetLink(row.dataset_id))}">${escapeHtml(row.display_name)}</a><span class="dataset-id">${escapeHtml(row.dataset_id)}</span></td>
-    <td>${escapeHtml(datasetModalities(row).join(" · "))}</td><td>${escapeHtml(row.target)}</td><td>${escapeHtml(row.task)}</td>
+    <td>${modalityLinks(row)}</td><td>${escapeHtml(row.target)}</td><td>${escapeHtml(row.task)}</td>
     <td>${row.source_url ? `<a class="source-link" href="${escapeHtml(row.source_url)}" target="_blank" rel="noreferrer">${escapeHtml(sourceLabel(row.source))} ↗</a>` : escapeHtml(sourceLabel(row.source))}</td>
     <td><a class="dataset-open" href="${escapeHtml(datasetLink(row.dataset_id))}" aria-label="Explore ${escapeHtml(row.display_name)}">Explore →</a></td>
   </tr>`).join("") : '<tr><td colspan="6" class="dataset-empty">No datasets match these filters. Clear filters to see the full registry.</td></tr>';
@@ -141,7 +146,7 @@ async function initializeDatasetDetail() {
   byId("dataset-back").href = `${siteUrl("datasets/")}${back.size ? `?${back}` : ""}`;
   byId("detail-title").textContent = ACTIVE_DATASET.display_name;
   byId("detail-id").textContent = ACTIVE_DATASET.dataset_id;
-  byId("detail-modality").textContent = datasetModalities(ACTIVE_DATASET).join(" · ");
+  byId("detail-modality").innerHTML = modalityLinks(ACTIVE_DATASET);
   const taskLabels = {binary: "Binary classification", multiclass: "Multiclass classification"};
   byId("detail-task").textContent = taskLabels[ACTIVE_DATASET.problem_type] ?? ACTIVE_DATASET.task;
   byId("detail-license").textContent = `Licence: ${ACTIVE_DATASET.license || "Not specified"}`;

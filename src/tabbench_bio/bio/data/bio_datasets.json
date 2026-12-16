@@ -792,7 +792,7 @@
     "redistributable": false,
     "license": "GDC, ICGC, cBioPortal and GEO source terms",
     "description": "Primary pancreatic tumour RNA sequencing from five cohorts is used to classify death within 365 days of diagnosis. The benchmark holds out one cohort at a time.",
-    "notes": "Broad histology with variable specimen timing and treatment. Incomplete follow-up without a known one-year outcome is excluded. Shared protein-coding genes, per-sample log1p counts per million.",
+    "notes": "Broad histology. ICGC excludes known collection beyond 90 days and prior chemotherapy or radiation. A negative confirmation requires an invasive histology. Timing can be unknown. Canadian microdissection and flow sorting affect composition. The Kirby time origin is unverified.",
     "download_files": {
       "hgnc.txt": {
         "url": "https://storage.googleapis.com/public-download-files/hgnc/archive/archive/monthly/tsv/hgnc_complete_set_2026-12-04.txt",
@@ -852,7 +852,7 @@
     "redistributable": false,
     "license": "curatedMetagenomicData and originating study terms",
     "description": "Stool metagenomic species abundances distinguish adults with colorectal cancer from controls in five countries. Each country is represented by a different study.",
-    "notes": "Log1p of percentage abundance. Excludes few-polyps controls. Collection relative to colonoscopy and bowel preparation varies by study. Remove species absent from training.",
+    "notes": "Log1p of percentage abundance. Excludes few-polyps controls and species absent from training. Stage 0 cases, control comorbidities and timing of stool collection around colonoscopy vary by study.",
     "train_prevalence_filter": 0.001,
     "download_files": {
       "sampleMetadata.rda": {
@@ -903,7 +903,7 @@
     "redistributable": false,
     "license": "CC BY 4.0",
     "description": "Admission measurements and prior health records predict in-hospital mortality among eligible COVID-19 admissions at five Barcelona hospitals. Each hospital is held out in turn.",
-    "notes": "Excludes symptom, vaccination, prognostic score, ceiling, wave and follow-up features. Care ceilings and hospital-specific documentation can still confound the task. Source excludes short stays.",
+    "notes": "Excludes symptoms, vaccination, derived scores, care ceilings, wave and follow-up. Five uniformly negative fields at hospital E are treated as unavailable. Frailty, care decisions and hospital documentation can confound the task. Source excludes short stays.",
     "download_files": {
       "divine.zip": {
         "url": "https://zenodo.org/api/records/19206706/files/bruigtp/DIVINE-datasets-DIVINE-datasets.zip/content",
@@ -928,7 +928,7 @@
     "redistributable": false,
     "license": "Open Data Commons Open Database License v1.0",
     "description": "A six-hour ICU landmark defines the population for hospital mortality prediction using admission characteristics, laboratory results, blood pressure, history and recorded diagnoses. Five folds separate hospitals.",
-    "notes": "One adult stay per patient, 186 hospital identifiers. Excludes chronology and death contradictions. Recorded data availability, diagnoses and care intensity may encode institutional practice.",
+    "notes": "One adult stay per patient across 186 hospitals. Enforces chronology and death consistency. Full history and diagnosis paths distinguish concepts. Separate indicators mark whether any eligible entry exists. Documentation and care intensity vary by hospital.",
     "download_files": {
       "patient.csv.gz": {
         "url": "https://physionet.org/files/eicu-crd-demo/2.0.1/patient.csv.gz",
@@ -973,7 +973,7 @@
     "redistributable": false,
     "license": "NCBI GEO and individual submitter terms",
     "description": "Liver RNA measurements predict histological fibrosis stages F0 through F4 in five fatty liver disease studies. Study holdouts include differences in specimen processing and biopsy procedure.",
-    "notes": "Five classes, no healthy controls. Six VCU control identities inferred from histology and supplement. Explants are enriched at F4. Sample-wise log1p counts per million over shared genes.",
+    "notes": "Five classes. VCU does not identify the six controls individually. Exclude all seven F0 samples with steatosis grade 0. Explants are enriched at F4. Sample-wise log1p counts per million over unambiguously mapped shared genes.",
     "download_files": {
       "hgnc.txt": {
         "url": "https://storage.googleapis.com/public-download-files/hgnc/archive/archive/monthly/tsv/hgnc_complete_set_2026-12-04.txt",
@@ -1048,7 +1048,7 @@
     "redistributable": false,
     "license": "NCBI GEO and individual submitter terms",
     "description": "Placental DNA methylation measured at delivery is used to estimate recorded gestational age in weeks across five studies using 450K or EPIC arrays.",
-    "notes": "Retrospective estimate. Excludes Vancouver replicates and the shared plate, retains Toronto days. Cohort-specific age range, pathology, measurement precision and preprocessing affect calibration.",
+    "notes": "Retrospective estimate. Removes Vancouver replicates and the shared plate. Toronto and Vancouver share upstream processing. Age range, pathology and label precision differ across cohorts.",
     "source_max_features": 30000,
     "download_files": {
       "GSE100197_series_matrix.txt.gz": {
@@ -1099,7 +1099,7 @@
     "redistributable": false,
     "license": "CC BY 4.0",
     "description": "A targeted Olink panel of 77 serum proteins estimates log eGFR in children with chronic kidney disease. Pairs of assay plates define the five folds.",
-    "notes": "Cross-sectional. Use QC-passing raw NPX including below-detection values and zeros. Source normalization across plates 1–9 and the atypical plate 10 limit independent batch claims.",
+    "notes": "Cross-sectional. Keep nonzero raw NPX including negative values. Mask nine exact zeros corresponding to source substitutions at half the detection limit. Normalization across plates 1–9 and the atypical plate 10 limit batch independence.",
     "download_files": {
       "olinkdata_4c_raw_imputed.csv": {
         "url": "https://zenodo.org/api/records/20622389/files/olinkdata_4c_raw_imputed.csv/content",
@@ -1127,9 +1127,9 @@
     "group_column": "acquisition_block",
     "enabled": true,
     "redistributable": false,
-    "license": "Metabolomics Workbench study terms",
+    "license": "CC BY-NC-ND 4.0",
     "description": "Baseline serum metabolite measurements from both treatment arms of CheckMate 025 predict death within 24 months. Five filename-derived acquisition blocks measure technical shift.",
-    "notes": "Excludes 21 early censored patients. Uses deposited log10 peak areas and upstream pooled QC. Order is a proxy. Treatment and medication effects can confound prognosis.",
+    "notes": "Interpret the deposited dash as failure and 1 as censoring. Exclude 21 early censored patients. Deposited log10 peak areas use pooled QC. The split approximates acquisition order and can share trial sites. Treatments can confound prognosis.",
     "download_files": {
       "ST001237.json": {
         "url": "https://www.metabolomicsworkbench.org/rest/study/analysis_id/AN002055/mwtab/json",
@@ -1154,7 +1154,7 @@
     "redistributable": false,
     "license": "CC0 1.0",
     "description": "Day-one plasma DDA-PASEF protein intensities predict the transcriptomic SRS1 sepsis endotype versus other endotypes. Five acquisition plate blocks test technical generalization.",
-    "notes": "Molecular endotype only. Removes 22 contamination-associated proteins before log2 median centering. Upstream IonQuant match-between-runs crosses plate boundaries. Training-only missingness filter.",
+    "notes": "Molecular endotype only. Remove 22 contamination-associated proteins before log2 median centering. Of 2,760 raw features, 181–187 survive full training-fold filtering. IonQuant match-between-runs crosses plate boundaries.",
     "download_files": {
       "minimal_clinical_dataset_key.csv": {
         "url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2024/06/PXD039875/minimal_clinical_dataset_key.csv",
@@ -1184,7 +1184,7 @@
     "redistributable": false,
     "license": "NCHS public-use data agreement",
     "description": "Non-glycemic laboratory tests, examination findings and demographic variables estimate log HbA1c among fasting adults. Five survey cycles capture population differences and laboratory drift.",
-    "notes": "Cross-sectional, unweighted. Fasting 8.5 to under 24 hours with positive subsample weight. Withholds glucose, insulin, calculated osmolality and survey design fields. Each cycle is held out once.",
+    "notes": "Cross-sectional, unweighted. Fasting 8.5 to under 24 hours with positive subsample weight. Withholds glucose, insulin, calculated osmolality and survey design fields. Published cycle values preserve analyzer shifts. Mixed zero and nonzero diastolic readings use the nonzero readings.",
     "download_files": {
       "BIOPRO_F.xpt": {
         "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2009/DataFiles/BIOPRO_F.xpt",

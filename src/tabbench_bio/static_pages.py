@@ -5,6 +5,7 @@ import math
 import re
 from html import escape
 from pathlib import Path
+from urllib.parse import quote
 
 
 def entity_slug(identifier: str) -> str:
@@ -16,6 +17,13 @@ def entity_slug(identifier: str) -> str:
 
 def detail_url(kind: str, identifier: str) -> str:
     return f"/{kind}s/{entity_slug(identifier)}/"
+
+
+def modality_links(dataset: dict) -> str:
+    return " ".join(
+        f'<a class="modality-link" href="/datasets/?modality={quote(label, safe="")}">{escape(label)}</a>'
+        for label in dataset.get("modalities", [dataset["modality"]])
+    )
 
 
 def replace_element(html: str, element_id: str, content: str) -> str:
@@ -170,7 +178,6 @@ def dataset_page(
     )
     for element_id, value in (
         ("detail-title", dataset["display_name"]),
-        ("detail-modality", " · ".join(dataset.get("modalities", [dataset["modality"]]))),
         (
             "detail-task",
             {
@@ -184,6 +191,7 @@ def dataset_page(
         ("dataset-description", description),
     ):
         html = replace_element(html, element_id, escape(value))
+    html = replace_element(html, "detail-modality", modality_links(dataset))
     source = dataset.get("source_url")
     html = replace_element(html, "detail-source", escape(dataset["source"]) + " ↗")
     html = re.sub(

@@ -123,8 +123,10 @@ def test_registry_links_and_sitemaps_are_consistent(tmp_path):
     dataset_html = (tmp_path / "datasets/geo-example-test/index.html").read_text(encoding="utf-8")
     model_html = (tmp_path / "models/rf/index.html").read_text(encoding="utf-8")
     assert 'data-entity-id="GEO/example &amp; test"' in dataset_html
-    assert "Gene expression · Clinical" in dataset_html
-    assert "Gene expression · Clinical" in (tmp_path / "datasets.html").read_text(encoding="utf-8")
+    for html in [dataset_html, (tmp_path / "datasets.html").read_text(encoding="utf-8")]:
+        assert "Gene expression · Clinical" not in html
+        assert 'href="/datasets/?modality=Gene%20expression">Gene expression</a>' in html
+        assert 'href="/datasets/?modality=Clinical">Clinical</a>' in html
     assert '<h1 id="detail-title">Example &lt;dataset&gt;</h1>' in dataset_html
     assert 'id="detail-task" class="tag">Multiclass classification</span>' in dataset_html
     assert (

@@ -534,7 +534,7 @@ class TabBenchBio:
         row and the remaining budget is shared in proportion to class frequency, so the
         class marginal is preserved even at tiny ``N`` (when ``N`` is below the class count
         the ``N`` largest classes each contribute one row). Regression takes a plain random
-        draw. For the clinical tasks, retain the first stratified draw that also
+        draw. For the clinical tasks, retain the first draw that also
         allows a whole training group to be held out for model selection when
         the class allocations permit it. The outer test set is never touched.
         """
@@ -544,8 +544,17 @@ class TabBenchBio:
 
         dataset_name, _ = self.split_key(key)
         label_col = train.columns[-1]
+        clinical = is_bio_dataset(dataset_name) and get_spec(dataset_name).source == "clinical"
         if dataset_name in self.dataset_names_regression:
-            return train.sample(n=n, random_state=self.random_state)
+            if not clinical or n < 4:
+                return train.sample(n=n, random_state=self.random_state)
+            groups = self.training_groups(key, train)
+            assert groups is not None
+            for attempt in range(100):
+                draw = train.sample(n=n, random_state=self.random_state + attempt)
+                if groups.loc[draw.index].value_counts().between(2, n - 2).any():
+                    return draw
+            raise ValueError(f"{key}: no regression sample permits a grouped inner holdout")
 
         y = train[label_col]
         counts = y.value_counts(sort=False).sort_values(ascending=False, kind="stable")
@@ -574,11 +583,7 @@ class TabBenchBio:
                 i += 1
 
         groups = None
-        if (
-            min(per.values()) >= 2
-            and is_bio_dataset(dataset_name)
-            and get_spec(dataset_name).source == "clinical"
-        ):
+        if min(per.values()) >= 2 and clinical:
             groups = self.training_groups(key, train)
             assert groups is not None
         # A rare class can land entirely in one group at n=20. Keep the same
