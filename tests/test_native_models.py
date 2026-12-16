@@ -725,7 +725,9 @@ def test_tabsil_1_5_iltm_and_lightpfn_2_adapters(monkeypatch):
     monkeypatch.setitem(sys.modules, "lightpfn", fake_lpfn)
     monkeypatch.delitem(sys.modules, "tabbench_bio.models.lightpfn_2", raising=False)
     lpfn2_mod = importlib.import_module("tabbench_bio.models.lightpfn_2")
-    monkeypatch.setattr(lpfn2_mod, "version", lambda pkg: "2.0.1")
+    profile = Path(__file__).parents[1] / "environments/lightpfn2.txt"
+    pin = next(line for line in profile.read_text().splitlines() if line.startswith("lightpfn=="))
+    monkeypatch.setattr(lpfn2_mod, "version", lambda pkg: pin.removeprefix("lightpfn=="))
     lp2_clf = EstimatorModel(
         lpfn2_mod.create_lightpfn_2,
         TaskType.Classification,

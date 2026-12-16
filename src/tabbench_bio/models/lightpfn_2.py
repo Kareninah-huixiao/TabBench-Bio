@@ -1,4 +1,4 @@
-"""Native estimator factory for LightPFN 2 (lightpfn==2.0.1)."""
+"""Native estimator factory for LightPFN 2."""
 
 from importlib.metadata import version
 
@@ -60,8 +60,8 @@ def create_lightpfn_2(
 ) -> _LightPFN2Estimator:
     assert task in ("classification", "regression"), f"Unsupported task: {task}"
     assert not params, f"LIGHTPFN-2 does not accept parameters: {sorted(params)}"
-    if version("lightpfn") != "2.0.1":
-        raise RuntimeError("LIGHTPFN-2 requires lightpfn==2.0.1; install the lightpfn2 profile.")
+    if version("lightpfn") != "2.0.2":
+        raise RuntimeError("LIGHTPFN-2 requires lightpfn==2.0.2. Install the lightpfn2 profile.")
     fit_device = torch_device(device, num_cpus, "LightPFN 2")
     return _LightPFN2Estimator(
         task, fit_device=fit_device, num_cpus=num_cpus, random_state=random_state

@@ -1,3 +1,3 @@
 -e .[bio]
-lightpfn==2.0.1
+lightpfn==2.0.2
 torch==2.13.*
