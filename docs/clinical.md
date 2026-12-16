@@ -37,7 +37,8 @@ and metabolomics.
 ## What each split tests
 
 Widths below are numeric columns before training-fold filtering and the grid cap.
-Binary counts refer to the positive class. Each row is held out once in five folds.
+Binary counts refer to the positive class. The five outer folds hold out each
+row once. A fixed training budget can exclude folds with too few training rows.
 
 | Registry ID | Primary modality | Rows × features | What we predict | Held-out unit |
 | --- | --- | ---: | --- | --- |
@@ -104,6 +105,10 @@ The Japanese cohort includes 73 stage 0 cancers among 258 cases. Feng includes
 seven in situ cases. Control populations also differ. In Feng, 45 of 61 controls
 have diabetes, fatty liver or hypertension. In Yu, 16 of 54 have diabetes.
 
+Holding out Japan leaves 453 training rows. At a strict budget of 500 rows
+the benchmark skips that fold, so the score covers four countries and 453 of
+957 test observations. The full-training setting includes all five countries.
+
 **eICU.** Use the [PhysioNet demo 2.0.1 by Johnson and colleagues](https://physionet.org/content/eicu-crd-demo/2.0.1/).
 Choose one adult first-unit visit per patient, breaking same-year ties by
 identifier because precise chronology is unavailable. Require the stay to extend
@@ -116,7 +121,11 @@ stay distinct. Remove administrative history statuses. A zero for a code
 means it was not recorded in the window. Separate flags mark the presence
 of eligible history (1,361 stays) and diagnosis (1,462 stays) entries.
 An explicit "No Health Problems" entry counts as recorded history.
-The 186 hospitals are assigned intact to five blocks by size alone. Of the
+The release contains 186 distinct hospital IDs in the eligible stays. Each
+matches an entry in the hospital table. The PhysioNet description reports
+20 hospitals, so we group by the released IDs without assuming that they
+represent 186 independently verified hospitals. Each ID belongs to one of
+five blocks assigned by size alone. Of the
 587 input columns, 452–463 survive filtering on the full training folds.
 Missingness and recorded care intensity can reflect local practice.
 
@@ -227,7 +236,7 @@ uv pip install -e . pytest
 TABBENCH_CLINICAL_CACHE="$PWD/.cache/bio" python -m pytest -q tests/bio/test_clinical.py
 ```
 
-[The registry](src/tabbench_bio/bio/data/bio_datasets.json) supplies source
+[The registry](../src/tabbench_bio/bio/data/bio_datasets.json) supplies source
 URLs, citations, terms and SHA-256 digests. The PDAC loader also pins normalized
 GDC and ICGC manifests and verifies individual file checksums. It retains
 verified manifests in the private source cache for offline reassembly. Fresh
