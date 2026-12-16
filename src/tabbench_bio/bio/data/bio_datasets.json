@@ -888,31 +888,6 @@
     }
   },
   {
-    "bio_id": "Clinical-DIVINE",
-    "display_name": "DIVINE COVID-19 hospital mortality",
-    "source": "clinical",
-    "fetch_id": "divine",
-    "source_url": "https://zenodo.org/records/19206706",
-    "citation": "Carmezim Correia, Pallarès, Satorra and Tebé. DIVINE datasets, doi:10.5281/zenodo.19206706, doi:10.1038/s41597-026-07479-7.",
-    "data_type": "Misc",
-    "clinical": true,
-    "target": "exitus",
-    "problem_type": "binary",
-    "group_column": "hospital",
-    "enabled": true,
-    "redistributable": false,
-    "license": "CC BY 4.0",
-    "description": "Admission measurements and prior health records predict in-hospital mortality among eligible COVID-19 admissions at five Barcelona hospitals. Each hospital is held out in turn.",
-    "notes": "Excludes symptoms, vaccination, derived scores, care ceilings, wave and follow-up. Five uniformly negative fields at hospital E are treated as unavailable. Frailty, care decisions and hospital documentation can confound the task. Source excludes short stays.",
-    "download_files": {
-      "divine.zip": {
-        "url": "https://zenodo.org/api/records/19206706/files/bruigtp/DIVINE-datasets-DIVINE-datasets.zip/content",
-        "checksum": "3b7df1c64fd1900b87e72b7e19d90c43c1ce3767bb457b9a54720457907eb2ce",
-        "algorithm": "sha256"
-      }
-    }
-  },
-  {
     "bio_id": "Clinical-eICU",
     "display_name": "eICU six-hour hospital mortality",
     "source": "clinical",

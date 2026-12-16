@@ -47,7 +47,7 @@ def test_clinical_filter_is_an_overlapping_slice_across_tasks():
     other = deepcopy(config)
     _apply_run_filters(config, _args(include_data_type=["Clinical"]))
     _apply_run_filters(other, _args(exclude_data_type=["Clinical"]))
-    assert len(config["datasets_classification"]) == 8
+    assert len(config["datasets_classification"]) == 7
     assert config["datasets_regression"] == []
     for task in ("classification", "regression"):
         key = f"datasets_{task}"

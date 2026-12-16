@@ -47,7 +47,6 @@ from tabbench_bio.tuning import selection_split
 EXPECTED = {
     "Clinical-PDAC-OS1y": (528, 17747, 172),
     "Clinical-CRC": (957, 898, 483),
-    "Clinical-DIVINE": (5789, 60, 1038),
     "Clinical-eICU": (1631, 587, 137),
     "Clinical-NAFLD-Fibrosis": (550, 15828, [107, 151, 137, 110, 45]),
     "Clinical-RCC-OS24m": (720, 202, 380),
@@ -83,7 +82,7 @@ def test_clinical_roster_is_a_second_modality_without_new_primary_categories():
         "datasets_regression": [s.bio_id for s in specs if not s.is_classification],
     }
     rows = dataset_metadata({"grid": cfg})
-    assert len(rows) == len(specs) == 8
+    assert len(rows) == len(specs) == 7
     existing = {s.modalities[0] for s in runnable_specs() if not s.clinical}
     for name, (primary, secondary) in modality_memberships(rows).items():
         assert primary in existing and secondary == "Clinical"
@@ -423,10 +422,7 @@ def test_clinical_release(name):
     assert not raw.X.duplicated().any()
     assert raw.groups.nunique() == 5 and raw.groups.notna().all()
     assert np.isfinite(raw.y).all() and not np.isinf(raw.X.to_numpy()).any()
-    if spec.fetch_id == "divine":
-        site_e = raw.X.loc[raw.groups.eq("Hospital E")]
-        assert site_e[["frailty_No", "alcohol", "depression", "statins_pre"]].isna().all().all()
-    elif spec.fetch_id == "eicu":
+    if spec.fetch_id == "eicu":
         assert set(raw.X.history_recorded) == set(raw.X.diagnosis_recorded) == {0, 1}
     elif spec.fetch_id == "checkmate":
         assert raw.groups.name == "site_proxy_block"
@@ -466,12 +462,6 @@ def test_clinical_release(name):
         "hospitaladmitoffset",
         "hospitaladmitsource",
         "hospitalid",
-        "exitus_days",
-        "ceiling",
-        "covid_wave",
-        "charlson_index",
-        "analytics_available",
-        "symptoms_days",
         "patientunitstayid",
         "sample_id",
         "subject_id",

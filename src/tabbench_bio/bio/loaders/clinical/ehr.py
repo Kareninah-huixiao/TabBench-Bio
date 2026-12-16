@@ -1,8 +1,6 @@
-"""Hospital outcomes from admission and intensive care records."""
+"""In-hospital mortality using records available by hour six of an eICU stay."""
 
 from __future__ import annotations
-
-from zipfile import ZipFile
 
 import numpy as np
 import pandas as pd
@@ -17,63 +15,6 @@ def _indicators(frame, columns):
         block.loc[values.isna()] = np.nan
         out.append(block)
     return pd.concat(out, axis=1)
-
-
-def divine(root):
-    with ZipFile(root / "divine.zip") as archive:
-
-        def table(name):
-            with archive.open(f"bruigtp-DIVINE-datasets-b2101ad/data/{name}.csv") as stream:
-                frame = pd.read_csv(stream).set_index("record_id")
-                assert frame.index.is_unique
-                return frame
-
-        follow = table("end_followup")
-        assert follow[["exitus", "discharge"]].isin(["Yes", "No"]).all().all()
-        symptoms = table("symptoms").loc[follow.index, "symptoms_days"]
-        # Exclude unconfirmed outcomes and symptom onset after admission.
-        keep = (follow.exitus.eq("Yes") ^ follow.discharge.eq("Yes")) & ~symptoms.gt(0)
-        blocks = []
-        for name in (
-            "demographic",
-            "analytics",
-            "vital_signs",
-            "comorbidities",
-            "concomitant_medication",
-        ):
-            frame = table(name).loc[follow.index]
-            assert frame.center.equals(follow.center)
-            blocks.append(frame.drop(columns=["center", "covid_wave"]))
-    # The last three variables are structurally sparse across hospitals.
-    X = (
-        pd.concat(blocks, axis=1, verify_integrity=True)
-        .loc[keep]
-        .drop(
-            columns=[
-                "ceiling",
-                "ceiling_dico",
-                "charlson_index",
-                "analytics_available",
-                "sociofunctional",
-                "type_dm",
-                "hematologic_neo_type",
-            ]
-        )
-    )
-    assert X.shape == (5789, 56)
-    assert X.sex.dropna().isin(["Male", "Female"]).all()
-    X["sex"] = X.sex.map({"Female": 0, "Male": 1})
-    # Hospital E records a uniform negative for these fields. Treat those
-    # blocks as unavailable, without estimating prevalence from held-out data.
-    site_e = follow.loc[X.index, "center"].eq("Hospital E")
-    undocumented = ["alcohol", "mild_kidney_disease", "coronary_disease", "depression", "frailty"]
-    assert site_e.sum() == 532 and X.loc[site_e, undocumented].eq("No").all().all()
-    X.loc[site_e, undocumented] = np.nan
-    X = _indicators(X, ["frailty", "smoker"])
-    for col in X.select_dtypes(exclude="number"):
-        assert X[col].dropna().isin(["Yes", "No"]).all(), col
-        X[col] = X[col].map({"No": 0, "Yes": 1})
-    return X, follow.loc[keep, "exitus"].eq("Yes").astype(int), follow.loc[keep, "center"]
 
 
 _STAY = "patientunitstayid"

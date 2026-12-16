@@ -1,10 +1,10 @@
 # Clinical extension
 
-These eight classification tasks contribute 11,623 rows to the registry. A row is an
+These seven classification tasks contribute 5,834 rows to the registry. A row is an
 eligible observation in one task. The total makes no claim about unique people
 across studies. Each task has one original modality and a second label,
 **Clinical**. Use `--include-data-type Clinical` with `tabbench-bio run` to select
-all eight or `--exclude-data-type Clinical` to omit them. Explicit dataset lists
+all seven or `--exclude-data-type Clinical` to omit them. Explicit dataset lists
 still constrain the selection.
 
 Excluding Clinical now leaves 45 datasets. We retired `MGYS00005380` because
@@ -20,7 +20,7 @@ The site groups some types under a broader display name. For example, the CLI fi
 The dashboard also includes fingerprint datasets in that category.
 
 The clinical sampling retries and training-constant filter apply only to the
-new loaders. Including all 53 datasets changes the pool for aggregate rankings
+new loaders. Including all 52 datasets changes the pool for aggregate rankings
 even when every original fold score is identical. Compare the same roster for
 overall or per-modality Elo. Match hardware, thread counts and software
 versions as well. A tied nearest-neighbour distance, for example, can change
@@ -43,14 +43,13 @@ Binary counts refer to the positive class. Each row is held out once in five fol
 | --- | --- | ---: | --- | --- |
 | `Clinical-PDAC-OS1y` | Gene expression | 528 × 17,747 | Death within 365 days of pancreatic cancer diagnosis, classified retrospectively from tumour RNA (172) | Study |
 | `Clinical-CRC` | Metagenomics | 957 × 898 | Colorectal cancer versus control, using the stool microbiome (483) | Country and study |
-| `Clinical-DIVINE` | Other | 5,789 × 60 | In-hospital death, predicted at admission for COVID-19 (1,038) | Hospital |
 | `Clinical-eICU` | Other | 1,631 × 587 | In-hospital death, predicted six hours after ICU admission (137) | Block of hospitals |
 | `Clinical-NAFLD-Fibrosis` | Gene expression | 550 × 15,828 | Liver fibrosis stage on histology (F0 to F4) in patients with fatty liver disease | Study |
 | `Clinical-Breast-pCR` | Gene expression | 971 × 12,502 | Pathological complete response at surgery after neoadjuvant therapy for breast cancer, using pretreatment tumour RNA (222) | GEO series |
 | `Clinical-RCC-OS24m` | Other | 720 × 202 | Death within 24 months in patients with kidney cancer, using baseline serum metabolites (380) | Block of inferred trial centres |
 | `Clinical-GAinS-SRS1` | Other | 477 × 2,760 | SRS1 versus other sepsis endotypes, using day-one plasma proteins (271) | Block of assay plates |
 
-The first six tasks measure transfer between studies or hospitals. CheckMate
+The first five tasks measure transfer between studies or hospitals. CheckMate
 holds out inferred centres within one trial. GAinS tests technical variation
 across assay plates. These designs do not establish clinical utility or
 prospective performance in an independent health system.
@@ -105,18 +104,6 @@ The Japanese cohort includes 73 stage 0 cancers among 258 cases. Feng includes
 seven in situ cases. Control populations also differ. In Feng, 45 of 61 controls
 have diabetes, fatty liver or hypertension. In Yu, 16 of 54 have diabetes.
 
-**DIVINE.** The [DIVINE release by Carmezim Correia and colleagues](https://zenodo.org/records/19206706)
-covers five hospitals. Exclude 24 records with unresolved outcomes or symptom
-onset after admission. The 56 retained fields yield 60 numeric predictors.
-Exclude wave, centre, symptom and vaccination fields, ceilings of care, derived
-scores, availability flags and follow-up. Treatment decisions, shorter-stay
-exclusions and site-specific documentation can still influence outcomes.
-Hospital E lacks pleural effusion, Barthel score and prior statin data.
-All 532 eligible records there also report negative values for alcohol,
-mild kidney disease, coronary disease, depression and frailty. Treat these
-five blocks as unavailable as a conservative coding decision. Elsewhere,
-frailty and nursing-home residence can still reflect care limitations.
-
 **eICU.** Use the [PhysioNet demo 2.0.1 by Johnson and colleagues](https://physionet.org/content/eicu-crd-demo/2.0.1/).
 Choose one adult first-unit visit per patient, breaking same-year ties by
 identifier because precise chronology is unavailable. Require the stay to extend
@@ -129,9 +116,9 @@ stay distinct. Remove administrative history statuses. A zero for a code
 means it was not recorded in the window. Separate flags mark the presence
 of eligible history (1,361 stays) and diagnosis (1,462 stays) entries.
 An explicit "No Health Problems" entry counts as recorded history.
-The 186 hospital identifiers are
-assigned intact to five blocks by size alone. Missingness and recorded care
-intensity can reflect local practice.
+The 186 hospitals are assigned intact to five blocks by size alone. Of the
+587 input columns, 452–463 survive filtering on the full training folds.
+Missingness and recorded care intensity can reflect local practice.
 
 **Liver fibrosis.** Combine [GSE135251](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE135251)
 (206), [GSE162694](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE162694) (112),
@@ -246,9 +233,8 @@ GDC and ICGC manifests and verifies individual file checksums. It retains
 verified manifests in the private source cache for offline reassembly. Fresh
 builds still depend on the live APIs, including cBioPortal and Metabolomics
 Workbench. A changed release or response format can prevent a cold build.
-Keep the verified raw cache for reproducibility. All eight tasks disable
-redistribution of source data. The DIVINE transformation uses a release under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Keep the verified raw cache for reproducibility. All seven tasks disable
+redistribution of source data.
 
 Rebuild any cached breast task that used I-SPY or CheckMate task that used
 acquisition blocks. Use `load_bio_dataset(name, cache_dir=root, force_refetch=True)`
@@ -274,10 +260,10 @@ training data. These tasks also remove training-constant columns before random
 feature capping. Missing values then follow each model's configured policy.
 
 The local integration check used Python 3.13, pandas 2.3.3 and NumPy 2.4.6.
-At the 2,000-feature cap and 20 training rows, the eight tasks
-contributed 120 classification scores across DUMMY, LR and LR-TUNED.
+At the 2,000-feature cap and 20 training rows, the seven retained tasks
+contributed 105 classification scores across DUMMY, LR and LR-TUNED.
 The three models agreed on the held-out target digest for every fold.
-All 40 tuning runs used grouped validation and completed the seven-candidate
+All 35 tuning runs used grouped validation and completed the seven-candidate
 grid.
 
 ## Replay of the original 46 datasets
@@ -311,7 +297,6 @@ fold index as the seed and argmax classification. Higher macro-F1 is better.
 | --- | --- | ---: | ---: |
 | PDAC | Macro-F1 | 0.4031 | 0.5217 |
 | CRC | Macro-F1 | 0.3152 | 0.6480 |
-| DIVINE | Macro-F1 | 0.4492 | 0.5548 |
 | eICU | Macro-F1 | 0.4780 | 0.4780 |
 | Fibrosis | Macro-F1 | 0.0758 | 0.2147 |
 | Breast pCR | Macro-F1 | 0.4336 | 0.4454 |
@@ -330,7 +315,7 @@ Three results warrant particular care before interpreting a ranking.
   tumour subtypes and measurement protocols change together.
 - **GAinS** gave a full-training RF AUROC of 0.721 using just binary missingness
   indicators and 0.823 using the measured inputs. For the same diagnostic on
-  DIVINE, eICU and CheckMate, missingness alone gave 0.508, 0.545 and 0.504.
+  eICU and CheckMate, missingness alone gave 0.545 and 0.504 respectively.
   Run this check after training-only column filtering, replacing features by
   their missing-value masks while retaining the original target.
 

@@ -13,7 +13,7 @@ from tabbench_bio.bio.loaders.base import BioRawDataset
 from tabbench_bio.io_utils import download_file
 
 from .breast import breast_pcr
-from .ehr import divine, eicu
+from .ehr import eicu
 from .molecular import checkmate, crc, gains
 from .pdac import pdac
 from .tissue import fibrosis
@@ -22,7 +22,6 @@ from .tissue import fibrosis
 RECIPES = {
     "pdac": (pdac, "death_365d", "binary", "study"),
     "crc": (crc, "crc", "binary", "country"),
-    "divine": (divine, "exitus", "binary", "hospital"),
     "eicu": (eicu, "hospital_death", "binary", "hospital_block"),
     "fibrosis": (fibrosis, "fibrosis_stage", "multiclass", "study"),
     "checkmate": (checkmate, "death_24m", "binary", "site_proxy_block"),
