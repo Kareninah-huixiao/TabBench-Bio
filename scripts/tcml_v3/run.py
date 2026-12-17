@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from tabbench_bio.benchmark import TabBenchBio
@@ -401,7 +402,13 @@ def cmd_worker(plan: dict, stage: str, job_index: int, threads: int) -> None:
         f"seed={job['seed_index']}, shard={job['shard_index']}/{job['num_shards']})",
         flush=True,
     )
-    subprocess.run(command, env=env, check=True)
+    if job["environment"] == "firepfn":
+        # Concurrent Triton builds on shared storage can leave incomplete kernels.
+        with tempfile.TemporaryDirectory(prefix="tbb-firepfn-") as cache:
+            env["TRITON_CACHE_DIR"] = cache
+            subprocess.run(command, env=env, check=True)
+    else:
+        subprocess.run(command, env=env, check=True)
     done_dir.mkdir(parents=True, exist_ok=True)
     done_marker.write_text("ok\n", encoding="utf-8")
 

@@ -11,6 +11,13 @@ from tabbench_bio.models._tfm import torch_device
 CHECKPOINT_NAME = "xgbrconcat"
 
 
+def _xgb_features(X):
+    # XGBoost rejects brackets and '<' in names, including some taxonomic labels.
+    if X.columns.str.contains(r"[\[\]<]").any():
+        return X.set_axis([f"f{i}" for i in range(X.shape[1])], axis="columns", copy=False)
+    return X
+
+
 class _ILTMEstimator:
     def __init__(self, task: str, *, fit_device: str, num_cpus: int, random_state: int) -> None:
         self.regression = task == "regression"
@@ -35,18 +42,18 @@ class _ILTMEstimator:
     def fit(self, X, y):
         self.prepare()
         assert self.model is not None
-        self.model.fit(X, y)
+        self.model.fit(_xgb_features(X), y)
         if not self.regression:
             self.classes_ = np.asarray(self.model.classes_)
         return self
 
     def predict(self, X):
         assert self.model is not None
-        return self.model.predict(X)
+        return self.model.predict(_xgb_features(X))
 
     def predict_proba(self, X):
         assert not self.regression and self.model is not None
-        return self.model.predict_proba(X)
+        return self.model.predict_proba(_xgb_features(X))
 
 
 def create_iltm(

@@ -670,13 +670,16 @@ def test_tabsil_1_5_iltm_and_lightpfn_2_adapters(monkeypatch):
             iltm_seen["kw"] = kw
 
         def fit(self, X, y):
+            iltm_seen["features"] = X
             self.classes_ = np.unique(y)
             return self
 
         def predict_proba(self, X):
+            assert X.columns.equals(iltm_seen["features"].columns)
             return np.full((len(X), len(self.classes_)), 1.0 / len(self.classes_))
 
         def predict(self, X):
+            assert X.columns.equals(iltm_seen["features"].columns)
             return np.full(len(X), 9.0)
 
     fake_iltm = ModuleType("iltm")
@@ -701,6 +704,18 @@ def test_tabsil_1_5_iltm_and_lightpfn_2_adapters(monkeypatch):
         "checkpoint": "xgbrconcat",
     }
     assert il_reg.predict(pd.DataFrame({"x": [4.0]})).iloc[0] == pytest.approx(9.0)
+    assert list(iltm_seen["features"]) == ["x"]
+
+    il_clf = EstimatorModel(
+        iltm_mod.create_iltm, TaskType.Classification, num_cpus=2, device="cpu", random_state=5
+    )
+    taxa = pd.DataFrame(
+        {"f0": [1.0, 0.0], "[Eubacterium]": [0.2, 0.1], "abundance<1": [0, 1]}, index=[3, 7]
+    )
+    il_clf.fit(taxa.assign(target=["a", "b"]))
+    pd.testing.assert_frame_equal(iltm_seen["features"], taxa.set_axis(["f0", "f1", "f2"], axis=1))
+    assert il_clf.predict_proba(taxa).index.equals(taxa.index)
+    assert list(taxa) == ["f0", "[Eubacterium]", "abundance<1"]
 
     # 3. LightPFN 2
     lpfn2_seen = {}

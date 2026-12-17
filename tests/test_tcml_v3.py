@@ -13,8 +13,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 TCML_DIR = REPO_ROOT / "scripts/tcml_v3"
 
 
-def _load_plan_module():
-    spec = importlib.util.spec_from_file_location("tcml_v3_plan", TCML_DIR / "plan.py")
+def _load_module(name):
+    spec = importlib.util.spec_from_file_location(f"tcml_v3_{name}", TCML_DIR / f"{name}.py")
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -22,7 +22,7 @@ def _load_plan_module():
 
 
 def test_tcml_v3_plan_generates_28_valid_cells_and_clean_jobs(tmp_path):
-    plan_mod = _load_plan_module()
+    plan_mod = _load_module("plan")
     run_root = tmp_path / "v3_clean"
     plan = plan_mod.build_plan(run_root=run_root, repo_root=REPO_ROOT)
 
@@ -106,6 +106,29 @@ def test_tcml_v3_plan_generates_28_valid_cells_and_clean_jobs(tmp_path):
     assert len(cap_full_rf) == 20
 
 
+def test_firepfn_workers_use_private_triton_caches(tmp_path, monkeypatch):
+    run = _load_module("run")
+    plan = _load_module("plan").build_plan(run_root=tmp_path, repo_root=REPO_ROOT)
+    (tmp_path / "control/smoke.ok").touch()
+    (tmp_path / "results/split_manifest.json").touch()
+    monkeypatch.setattr(run, "_venv_python", lambda root, profile: root / profile / "bin/python")
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
+    monkeypatch.setenv("TRITON_CACHE_DIR", str(tmp_path))
+    caches = []
+
+    def check_worker(command, *, env, check):
+        cache = Path(env["TRITON_CACHE_DIR"])
+        assert cache.is_dir() and cache != tmp_path
+        caches.append(cache)
+
+    monkeypatch.setattr(run.subprocess, "run", check_worker)
+    jobs = [i for i, job in enumerate(plan["gpu_jobs"]) if job["model"] == "FIREPFN"]
+    for index in jobs[:2]:
+        run.cmd_worker(plan, "gpu", index, threads=16)
+    assert len(set(caches)) == 2
+    assert all(not cache.exists() for cache in caches)
+
+
 def test_tcml_v3_shell_and_sbatch_scripts_use_lf_and_expected_slurm_flags():
     shell_files = ("setup.sbatch", "worker.sbatch", "submit.sh")
     for name in shell_files:
@@ -157,10 +180,7 @@ def test_mark_fully_skipped_jobs_done_materializes_dummy_skips_and_respects_shar
 
     monkeypatch.setenv("TABBENCH_WRITER_ID", "tbb-v3-prep")
 
-    spec = importlib.util.spec_from_file_location("tcml_v3_run", TCML_DIR / "run.py")
-    assert spec is not None and spec.loader is not None
-    run_mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(run_mod)
+    run_mod = _load_module("run")
 
     results_dir = tmp_path / "results"
     skip_dir = results_dir / "cap_2000_n200"
