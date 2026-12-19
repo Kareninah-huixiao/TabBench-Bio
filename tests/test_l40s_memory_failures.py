@@ -1,3 +1,4 @@
+import json
 import sys
 from contextlib import nullcontext
 from types import SimpleNamespace
@@ -47,6 +48,11 @@ def test_prediction_pipeline_preserves_terminal_l40s_oom(tmp_path, monkeypatch, 
             pass
 
         def fit(self, data, *, groups=None):
+            split = json.loads(active.read_text())
+            assert split["seed"] == 0 and split["cell"] == cell.name
+            assert split["record"]["dataset"] == "OpenML-1138_0"
+            assert split["record"]["model"] == "RF"
+            assert split["allocation"] == "123"
             calls.append(len(data))
             raise RuntimeError("CUDA out of memory")
 
@@ -75,7 +81,13 @@ def test_prediction_pipeline_preserves_terminal_l40s_oom(tmp_path, monkeypatch, 
         predictions.os, "sched_getaffinity", lambda _: set(range(32)), raising=False
     )
     monkeypatch.setenv("TABBENCH_BIO_RESOURCE_TIER", "l40s")
+    active = tmp_path / "control/active/gpu-0001.json"
+    monkeypatch.setenv("TABBENCH_ACTIVE_SPLIT", str(active))
+    monkeypatch.setenv("SLURM_ARRAY_JOB_ID", "12")
+    monkeypatch.setenv("SLURM_ARRAY_TASK_ID", "1")
+    monkeypatch.setenv("SLURM_JOB_ID", "123")
     predictions.compute_predictions(debug_config)
+    assert not active.exists()
     repository = ResultRepository.from_root(cell.parent, cell=cell.name)
     attempt = repository.current(0, "OpenML-1138_0", "RF")
     assert (attempt.status, attempt.reason) == ("fail", "fit_oom")

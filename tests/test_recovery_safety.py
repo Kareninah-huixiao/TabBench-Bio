@@ -12,6 +12,7 @@ from tabbench_bio.predictions import (
     _is_current_memory_failure_record,
     _is_stage_oom,
 )
+from tabbench_bio.sample_fallback import record_is_memory_failure
 
 
 def test_atomic_json_failure_preserves_previous_file(tmp_path):
@@ -52,6 +53,19 @@ def test_retry_log_preserves_previous_attempt(tmp_path):
     assert len(history) == 1
     assert history[0].read_text(encoding="utf-8") == "first attempt\n"
     assert "second attempt" in path.read_text(encoding="utf-8")
+
+
+def test_confirmed_slurm_oom_is_terminal_but_a_kill_alone_is_not(tmp_path):
+    log = tmp_path / "run.log"
+    record = {"reason": "slurm_oom", "memory_retry_version": MEMORY_RETRY_VERSION}
+    assert _is_current_memory_failure_record(record)
+    assert record_is_memory_failure(record, log)
+    record["reason"] = "slurm_killed"
+    assert not _is_current_memory_failure_record(record)
+    assert not record_is_memory_failure(record, log)
+    legacy = {"reason": "slurm_killed", "memory_failure_source": "slurm_oom_kill"}
+    assert _is_current_memory_failure_record(legacy)
+    assert record_is_memory_failure(legacy, log)
 
 
 def test_memory_retry_version_targets_only_old_records():

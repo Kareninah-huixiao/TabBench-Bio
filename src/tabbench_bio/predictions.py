@@ -32,6 +32,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from functools import cache
 from importlib import import_module
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -47,6 +48,7 @@ from tabbench_bio.gpu_exclusivity import (
     GpuContentionError,
     assert_exclusive_from_environment,
 )
+from tabbench_bio.io_utils import atomic_write_json
 from tabbench_bio.logging_utils import LOG_FORMAT, log_has_memory_failure, run_file_logger
 from tabbench_bio.model_registry import (
     MODEL_REGISTRY,
@@ -60,7 +62,7 @@ from tabbench_bio.models.external_service import (
 )
 from tabbench_bio.models.tuned import TunedModel
 from tabbench_bio.resource_guard import check_reference_hardware
-from tabbench_bio.result_store import ResultRepository, StoredAttempt
+from tabbench_bio.result_store import ResultRepository, StoredAttempt, is_slurm_oom
 from tabbench_bio.seeds import get_seeds
 from tabbench_bio.split_manifest import validate_prepared
 from tabbench_bio.time_budget import UnitTimeoutError, _time_budget
@@ -163,8 +165,10 @@ def _is_current_memory_failure_record(
     record: dict, current_model_limit: dict | None = None
 ) -> bool:
     current_oom = (
-        record.get("reason") in {"fit_oom", "inference_oom"}
-        and record.get("memory_retry_version") == MEMORY_RETRY_VERSION
+        "reason" in record
+        and record["reason"] in {"fit_oom", "inference_oom"}
+        and "memory_retry_version" in record
+        and record["memory_retry_version"] == MEMORY_RETRY_VERSION
     )
     current_prior = (
         current_model_limit is not None
@@ -174,7 +178,7 @@ def _is_current_memory_failure_record(
         and record.get("memory_prior_max_cells") == current_model_limit["max_cells"]
         and record.get("memory_prior_version") == current_model_limit["memory_prior_version"]
     )
-    return current_oom or current_prior
+    return is_slurm_oom(record) or current_oom or current_prior
 
 
 def _memory_prior_skip_details(
@@ -705,6 +709,9 @@ def compute_predictions(
     mem_backend = "psutil"
     output_dir = config["output_dir"]
     repository = ResultRepository(output_dir, config)
+    active_split = (
+        Path(os.environ["TABBENCH_ACTIVE_SPLIT"]) if "TABBENCH_ACTIVE_SPLIT" in os.environ else None
+    )
     guarded_gpu = "TABBENCH_BIO_GPU_GUARD_TOKEN" in os.environ and bool(
         os.environ["CUDA_VISIBLE_DEVICES"]
     )
@@ -1001,6 +1008,13 @@ def compute_predictions(
                 if prior_current_memory_failure and not overwrite:
                     pbar.update(1)
                     continue
+                if active_split is not None and prior is not None and not overwrite:
+                    # A restarted TCML worker owns only the still-missing results.
+                    assert not prior_pass, (
+                        f"Invalid saved predictions for {seed}/{key}/{model_name}"
+                    )
+                    pbar.update(1)
+                    continue
                 if (
                     prior is not None
                     and prior.status == "fail"
@@ -1124,6 +1138,20 @@ def compute_predictions(
                             "status": "failed",
                             "candidates": [],
                         }
+                    if active_split is not None:
+                        atomic_write_json(
+                            active_split,
+                            {
+                                "array": os.environ["SLURM_ARRAY_JOB_ID"],
+                                "task": os.environ["SLURM_ARRAY_TASK_ID"],
+                                "allocation": os.environ["SLURM_JOB_ID"],
+                                "writer": repository.writer,
+                                "cell": repository.cell,
+                                "seed": seed,
+                                "record": record,
+                            },
+                            indent=None,
+                        )
                     try:
                         if guarded_gpu:
                             assert_exclusive_from_environment()
@@ -1311,6 +1339,8 @@ def compute_predictions(
                 if guarded_gpu:
                     assert_exclusive_from_environment()
                 if leave_pending:
+                    if active_split is not None:
+                        active_split.unlink()
                     shutil.rmtree(log_directory)
                     if is_autogluon and model is not None:
                         _cleanup_model(model)
@@ -1335,6 +1365,8 @@ def compute_predictions(
                     ),
                     ground_truth=data_test[["target"]].sort_index() if passed else None,
                 )
+                if active_split is not None:
+                    active_split.unlink()
                 if model_name == "DUMMY":
                     materialize_dummy_skips(repository, [seed], model_names, [key])
                 shutil.rmtree(log_directory)

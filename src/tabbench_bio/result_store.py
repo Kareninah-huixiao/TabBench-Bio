@@ -64,6 +64,18 @@ _RUNTIME_CONFIG_KEYS = frozenset(
 )
 
 
+def is_slurm_oom(record: dict) -> bool:
+    """Include older LightPFN records only when the scheduler confirmed a memory kill."""
+    return "reason" in record and (
+        record["reason"] == "slurm_oom"
+        or (
+            record["reason"] == "slurm_killed"
+            and "memory_failure_source" in record
+            and record["memory_failure_source"] == "slurm_oom_kill"
+        )
+    )
+
+
 def _utc_now() -> str:
     return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
