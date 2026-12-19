@@ -125,6 +125,8 @@ class BioDatasetSpec:
         License string captured for provenance.
     source_url : str | None
         Canonical source URL for provenance.
+    source_links : dict[str, str] | None
+        Labeled study and collection pages for datasets with multiple sources.
     citation : str | None
         Dataset citation for provenance.
     description : str | None
@@ -179,8 +181,14 @@ class BioDatasetSpec:
     download_files: dict[str, dict[str, str]] | None = None
     notes: str = ""
     clinical: bool = False
+    source_links: dict[str, str] | None = None
 
     def __post_init__(self) -> None:
+        if self.source_links:
+            assert all(
+                label.strip() and url.startswith("https://")
+                for label, url in self.source_links.items()
+            ), f"{self.bio_id}: source links need labels and HTTPS URLs"
         if type(self.clinical) is not bool or (
             self.clinical and self.data_type in (None, "Clinical")
         ):

@@ -1,13 +1,16 @@
 # Clinical extension
 
-These seven classification tasks contribute 5,834 rows to the registry. A row is an
+Seven classification tasks and one regression task contribute 6,104 rows to the registry. A row is an
 eligible observation in one task. The total makes no claim about unique people
 across studies. Each task has one original modality and a second label,
 **Clinical**. Use `--include-data-type Clinical` with `tabbench-bio run` to select
-all seven or `--exclude-data-type Clinical` to omit them. Explicit dataset lists
+all eight or `--exclude-data-type Clinical` to omit them. Explicit dataset lists
 still constrain the selection.
 
-Excluding Clinical now leaves 45 datasets. We retired `MGYS00005380` because
+Excluding Clinical leaves 46 tasks, including [AML-Cytarabine](#ex-vivo-cytarabine-sensitivity).
+That task shares this loader but predicts a laboratory measurement. See the
+[complete roster](datasets.md) for all 54 tasks and their split units.
+We retired `MGYS00005380` because
 all 250 distinct samples from its 63 participants also occur in `MGYS00001056`.
 The retained task covers three body sites. To replay the original 46 datasets,
 point `TABBENCH_BIO_DATASETS` at the registry JSON from `54ecf23` and reuse
@@ -20,7 +23,7 @@ The site groups some types under a broader display name. For example, the CLI fi
 The dashboard also includes fingerprint datasets in that category.
 
 The clinical sampling retries and training-constant filter apply only to the
-new loaders. Including all 52 datasets changes the pool for aggregate rankings
+cohort loaders. Including all 54 tasks changes the pool for aggregate rankings
 even when every original fold score is identical. Compare the same roster for
 overall or per-modality Elo. Match hardware, thread counts and software
 versions as well. A tied nearest-neighbour distance, for example, can change
@@ -49,10 +52,12 @@ row once. A fixed training budget can exclude folds with too few training rows.
 | `Clinical-Breast-pCR` | Gene expression | 971 × 12,502 | Pathological complete response at surgery after neoadjuvant therapy for breast cancer, using pretreatment tumour RNA (222) | GEO series |
 | `Clinical-RCC-OS24m` | Other | 720 × 202 | Death within 24 months in patients with kidney cancer, using baseline serum metabolites (380) | Block of inferred trial centres |
 | `Clinical-GAinS-SRS1` | Other | 477 × 2,760 | SRS1 versus other sepsis endotypes, using day-one plasma proteins (271) | Block of assay plates |
+| `Clinical-ICC-OS18m` | Other | 270 × 7,211 | Overall survival in months, capped at 18, from resected intrahepatic cholangiocarcinoma tumour proteomes | FU-ICC plex block or centre |
 
 The first five tasks measure transfer between studies or hospitals. CheckMate
 holds out inferred centres within one trial. GAinS tests technical variation
-across assay plates. These designs do not establish clinical utility or
+across assay plates. ICC mixes two centre holdouts with three technical
+holdouts within one centre. These designs do not establish clinical utility or
 prospective performance in an independent health system.
 
 ## Cohort decisions and limitations
@@ -223,6 +228,72 @@ Of 2,760 raw columns, 183 meet the 50% missingness threshold across the pooled
 cohort. This count is descriptive. Filtering separately within the five
 full training folds retains 181–187 columns before the feature cap.
 
+### Intrahepatic cholangiocarcinoma
+
+The [ICC loader](../src/tabbench_bio/bio/loaders/clinical/icc.py) joins the
+7,211 protein IDs shared by [Dong et al.](https://doi.org/10.1016/j.ccell.2021.12.006)
+and [Werner et al.](https://www.nature.com/articles/s41467-026-70817-1).
+Use only tumour samples. Exclude FU-ICC stage IV and retain UKF R0 cases
+without recorded M1. Four timed UKF patients have unknown M status. Margin
+and stage information varies by centre, as do postoperative treatments.
+
+Use the reported overall survival intervals. The exact time origin cannot
+be verified uniformly from the workbooks. Convert FU-ICC and MSKCC days by
+multiplying by 12/365 and use UKF months directly. MSKCC deaths include
+both DOD and DOC. A death before 18 months contributes its observed time.
+Anyone followed for at least 18 months contributes 18, including someone
+censored exactly at the cap. This excludes 48 of the 318 timed patients.
+
+| Held-out group | Timed | Retained | Deaths before 18 months | Censored early |
+| --- | ---: | ---: | ---: | ---: |
+| FU-ICC plexes 1–7 | 66 | 57 | 20 | 9 |
+| FU-ICC plexes 8–14 | 59 | 49 | 14 | 10 |
+| FU-ICC plexes 15–22 | 72 | 55 | 14 | 17 |
+| MSKCC | 80 | 69 | 17 | 11 |
+| UKF | 41 | 40 | 10 | 1 |
+
+Two adjacent FU-ICC plexes both carry the label `Group 06`. Count physical
+blocks in workbook order. Both fall in the first block of seven. MSKCC
+and UKF use different label-free assays, while FU-ICC uses TMT. The
+published matrices already include source processing. About 72% of
+targets (195/270) equal 18. RMSE therefore measures prediction of a capped
+time among patients with known outcomes and is sensitive to early censoring.
+We include only this endpoint for ICC.
+
+### Ex vivo cytarabine sensitivity
+
+The [AML loader](../src/tabbench_bio/bio/loaders/clinical/aml.py) uses 273
+[Beat AML 2.0](https://biodev.github.io/BeatAML2/) patients and 107
+[FIMM](https://zenodo.org/records/7370747) patients. `AML-Cytarabine` is a
+gene expression regression task. It measures cell viability under drug
+exposure. Patient response to treatment is outside its scope.
+
+- **Beat AML.** Match RNA accession and subject across the curve, clinical
+  and mapping tables. Check the raw wells against these IDs and the DNA
+  accession where available. Require manuscript inclusion and AML at
+  specimen collection. Pool RNA ID prefixes 15, 16 and 20 (140 specimens),
+  then hold out 30 (60) and 40 (73) separately. These are inferred waves.
+- **FIMM.** Require agreement across Files 0, 3.1, 3.2, 4, 8 and 9.
+  Exclude disputed assay IDs `AML_084_01` and `AML_049_01` and RNA availability
+  conflicts `AML_015_02` and `AML_129_01`. From 128 eligible specimens keep
+  the lowest eligible suffix per patient. This tie-break implies no collection
+  chronology. Hold out ScriptSeq (87) and Nextera (20) separately. All 20
+  Nextera assays use MCM medium, while 61 of 87 ScriptSeq assays use CM.
+  Library protocol, culture medium and case mix can all affect performance.
+- **Target.** Clip well viability to 0–100% before averaging technical
+  replicates by dose. Fit the same fractional binomial probit curve to the
+  seven Beat AML doses and five FIMM doses on a log10 micromolar scale.
+  Verify all 329 RNA-linked Beat AML fits against the published estimates
+  within 0.001 log units. Bound the fitted log10 IC50 to the common dose
+  interval of 0.0137–10 µM. Of 380 retained estimates, 62 lie at a bound
+  and 51 curves do not bracket 50% viability. These are distinct checks.
+- **Inputs.** Rank the 19,721 shared genes annotated as protein coding by
+  Beat AML within each specimen. Use percentile ranks with average ties.
+  No curve, specimen metadata or identifiers enter the predictors.
+
+Both regressions support 200 training observations in every outer fold.
+The smallest training sets have 201 ICC and 240 AML rows.
+
 ## Reproducing the checks
 
 Install the checkout and pytest with Python 3.13. The ordinary test suite uses
@@ -242,7 +313,7 @@ GDC and ICGC manifests and verifies individual file checksums. It retains
 verified manifests in the private source cache for offline reassembly. Fresh
 builds still depend on the live APIs, including cBioPortal and Metabolomics
 Workbench. A changed release or response format can prevent a cold build.
-Keep the verified raw cache for reproducibility. All seven tasks disable
+Keep the verified raw cache for reproducibility. All nine recipes disable
 redistribution of source data.
 
 Rebuild any cached breast task that used I-SPY or CheckMate task that used
@@ -269,11 +340,27 @@ training data. These tasks also remove training-constant columns before random
 feature capping. Missing values then follow each model's configured policy.
 
 The local integration check used Python 3.13, pandas 2.3.3 and NumPy 2.4.6.
-At the 2,000-feature cap and 20 training rows, the seven retained tasks
+At the 2,000-feature cap and 20 training rows, the seven classification tasks
 contributed 105 classification scores across DUMMY, LR and LR-TUNED.
 The three models agreed on the held-out target digest for every fold.
 All 35 tuning runs used grouped validation and completed the seven-candidate
-grid.
+grid. A separate local check of the two regressions completed all 60 fits
+across these three models, five folds and two settings (2,000 features at
+20 rows and up to 10,000 features at 200 rows).
+
+At 200 training rows, the mean of the five RMSEs was 4.29 months for DUMMY
+and 4.11 for LR-TUNED on ICC. On AML the corresponding errors were 0.646
+and 0.652 log10 units. The tuned model beat the training mean in four AML
+folds but lost enough on ScriptSeq to erase those gains. These checks use
+ordinary TBB regression predictions. The caps apply to the observed targets,
+so a model can predict above 18 months or outside the assay range. These
+local diagnostics are separate from the published results.
+
+Some Ridge fits at 200 rows raised ill-conditioning warnings. Repeating
+all seven tuning candidates in double precision selected the same penalty
+in all ten folds. The largest absolute change in a tuned test prediction
+was below 0.000006 in the respective target units. Repeating the original
+run also reproduced all 30 prediction digests.
 
 ## Replay of the original 46 datasets
 

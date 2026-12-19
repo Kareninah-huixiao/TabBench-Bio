@@ -52,41 +52,76 @@ EXPECTED = {
     "Clinical-RCC-OS24m": (720, 202, 380),
     "Clinical-GAinS-SRS1": (477, 2760, 271),
     "Clinical-Breast-pCR": (971, 12502, 222),
+    # Checksums of the independently audited block and target pairs after shuffling.
+    "Clinical-ICC-OS18m": (
+        270,
+        7211,
+        "81284749b353c78baa13d90ea8f444ac82c4d88d21e693382a9618bf627d57e4",
+    ),
+    "AML-Cytarabine": (
+        380,
+        19721,
+        "9deefab27a52db1b60a723e7405cc9e5461f2473b9b07d18c9794a490e475f7b",
+    ),
 }
 
 
 def test_remaining_original_datasets_keep_their_order_and_cache_identities():
-    # Snapshot from 54ecf23 excluding only the retired MGYS00005380.
+    # All 52 existing tasks, including the corrected TDC split identities.
     # Include task order, raw cache and TCGA alignment identities.
     roster = [
         [
             (name, spec_fingerprint(get_spec(name)), sample_order_fingerprint(name))
             for name in resolve_dataset_names(None, task)
-            if not get_spec(name).clinical
+            if name not in {"Clinical-ICC-OS18m", "AML-Cytarabine"}
         ]
         for task in ("classification", "regression")
     ]
-    assert [len(names) for names in roster] == [32, 13]
+    assert [len(names) for names in roster] == [39, 13]
     assert hashlib.sha256(json.dumps(roster).encode()).hexdigest() == (
-        "bf0d6118019c24b93fd221b55763b1de91da18aa415e1b07fe59ba77ba307c3a"
+        "76395a513f4ce9e5a20d165f0d357f23e02aa0c1563527d97d9d97a342cbc4ea"
     )
 
 
 def test_clinical_roster_is_a_second_modality_without_new_primary_categories():
-    specs = [s for s in runnable_specs() if s.clinical]
+    specs = [s for s in runnable_specs() if s.source == "clinical"]
     assert {s.bio_id for s in specs} == set(EXPECTED)
-    assert all(s.is_classification for s in specs)
+    assert {s.bio_id for s in specs if not s.clinical} == {"AML-Cytarabine"}
+    assert {s.bio_id for s in specs if not s.is_classification} == {
+        "Clinical-ICC-OS18m",
+        "AML-Cytarabine",
+    }
     assert {s.fetch_id for s in specs} == RECIPES.keys()
     cfg = {
         "datasets_classification": [s.bio_id for s in specs if s.is_classification],
         "datasets_regression": [s.bio_id for s in specs if not s.is_classification],
     }
     rows = dataset_metadata({"grid": cfg})
-    assert len(rows) == len(specs) == 7
-    existing = {s.modalities[0] for s in runnable_specs() if not s.clinical}
-    for name, (primary, secondary) in modality_memberships(rows).items():
-        assert primary in existing and secondary == "Clinical"
+    assert len(rows) == len(specs) == 9
+    sources = {s.bio_id: s.source_links for s in specs if s.source_links}
+    assert set(sources) == {
+        "Clinical-Breast-pCR",
+        "Clinical-CRC",
+        "Clinical-NAFLD-Fibrosis",
+        "Clinical-PDAC-OS1y",
+        "Clinical-ICC-OS18m",
+        "AML-Cytarabine",
+    }
+    for name, links in sources.items():
         spec = get_spec(name)
+        expected_sources = 2 if spec.fetch_id in {"icc", "aml"} else 5
+        assert len(set(links.values())) == len(links) == expected_sources
+        if name == "Clinical-CRC":
+            assert all(url.endswith(f"/bioproject/{acc}") for acc, url in links.items())
+        else:
+            assert spec.source_url in links.values()
+        series = {f.split("_")[0].split(".")[0] for f in spec.download_files if f.startswith("GSE")}
+        assert {k for k in links if k.startswith("GSE")} == series
+        assert all(links[k].endswith(f"acc={k}") for k in series)
+    existing = {s.modalities[0] for s in runnable_specs() if s.source != "clinical"}
+    for name, modalities in modality_memberships(rows).items():
+        spec = get_spec(name)
+        assert modalities[0] in existing and tuple(modalities) == spec.modalities
         assert not spec.redistributable and spec.license and spec.citation
         assert spec.download_files and all(
             a["algorithm"] == "sha256" for a in spec.download_files.values()
@@ -457,7 +492,19 @@ def test_clinical_release(name):
     elif spec.problem_type == "multiclass":
         assert raw.y.value_counts().sort_index().tolist() == labels
     else:
-        assert raw.y.nunique() >= 20
+        pairs = pd.concat([raw.groups, raw.y], axis=1)
+        csv = pairs.to_csv(index=False, header=False, float_format="%.4f", lineterminator="\n")
+        assert hashlib.sha256(csv.encode()).hexdigest() == labels
+        if spec.fetch_id == "icc":
+            assert raw.y.between(0, 18, inclusive="right").all() and raw.y.eq(18).sum() == 195
+        else:
+            assert raw.y.between(np.log10(0.0137), 1).all()
+            assert (np.isclose(raw.y, 1) | np.isclose(raw.y, np.log10(0.0137))).sum() == 62
+            assert raw.X.columns.str.fullmatch(r"ENSG\d+").all()
+            assert raw.X.notna().all().all()
+            np.testing.assert_allclose(
+                raw.X.to_numpy().mean(axis=1, dtype=np.float64), (p + 1) / (2 * p)
+            )
     forbidden = {
         "hospitaladmitoffset",
         "hospitaladmitsource",
@@ -489,6 +536,8 @@ def test_clinical_release(name):
             cache_dir=root,
         )
         train, test = bench._split(frame, name, dataset)
+        if not spec.is_classification:
+            assert len(train) >= 200
         assert set(raw.groups.loc[train.index]).isdisjoint(raw.groups.loc[test.index])
         assert raw.groups.loc[test.index].nunique() == 1
         bench._training_groups[name] = raw.groups

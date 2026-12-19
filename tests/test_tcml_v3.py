@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from tabbench_bio.bio.datasets import runnable_specs
 from tabbench_bio.config import load_config
 from tabbench_bio.model_registry import MODEL_REGISTRY
 
@@ -19,6 +20,28 @@ def _load_module(name):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def test_tdc_rerun_is_limited_to_corrected_and_new_datasets(tmp_path):
+    planner = _load_module("plan")
+    grid = "grid_tdc_icc_aml.json"
+    plan = planner.build_plan(run_root=tmp_path, grid_name=grid)
+    assert plan["grid"] == grid
+    assert planner._count_jobs_stdlib(REPO_ROOT, grid) == (
+        len(plan["cpu_jobs"]),
+        len(plan["gpu_jobs"]),
+    )
+    assert all(j["num_shards"] == 1 for j in plan["cpu_jobs"] + plan["gpu_jobs"])
+    tdc = [s for s in runnable_specs() if s.source == "tdc"]
+    assert len(tdc) == 6
+    for cell in plan["cells"]:
+        cfg = load_config(cell["config_path"])
+        assert cfg["datasets_classification"] == [s.bio_id for s in tdc if s.is_classification]
+        assert cfg["datasets_regression"] == [
+            *(s.bio_id for s in tdc if not s.is_classification),
+            "Clinical-ICC-OS18m",
+            "AML-Cytarabine",
+        ]
 
 
 def test_tcml_v3_plan_generates_28_valid_cells_and_clean_jobs(tmp_path):

@@ -12,8 +12,10 @@ from tabbench_bio.bio.datasets import BioDatasetSpec
 from tabbench_bio.bio.loaders.base import BioRawDataset
 from tabbench_bio.io_utils import download_file
 
+from .aml import aml
 from .breast import breast_pcr
 from .ehr import eicu
+from .icc import icc
 from .molecular import checkmate, crc, gains
 from .pdac import pdac
 from .tissue import fibrosis
@@ -27,6 +29,8 @@ RECIPES = {
     "checkmate": (checkmate, "death_24m", "binary", "site_proxy_block"),
     "gains": (gains, "srs1", "binary", "plate_block"),
     "breast_pcr": (breast_pcr, "pcr", "binary", "study"),
+    "icc": (icc, "survival_18m", "regression", "batch_block"),
+    "aml": (aml, "log10_ic50_bounded", "regression", "sequencing_batch"),
 }
 
 

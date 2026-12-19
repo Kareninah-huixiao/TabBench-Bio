@@ -41,6 +41,7 @@ create_env() {
 # 1. Build standard environment first so plan.py can validate the full roster and write jobs.json.
 create_env "standard"
 "$VENV_ROOT/standard/bin/python" "$REPO_ROOT/scripts/tcml_v3/plan.py" \
+    --grid "${GRID:-grid_sweep_all.json}" \
     --repo-root "$REPO_ROOT" \
     --run-root "$RUN_ROOT" \
     --venv-root "$VENV_ROOT"

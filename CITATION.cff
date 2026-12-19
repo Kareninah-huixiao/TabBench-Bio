@@ -19,7 +19,7 @@ version: 3.0.0
 url: "https://github.com/not-a-feature/TabBench-Bio"
 license: EUPL-1.2
 preferred-citation:
-  type: article
+  type: conference-paper
   title: "TabBench-Bio: A Living Benchmark for Machine Learning on High-Dimensional Biomedical Tables"
   authors:
     - family-names: "Kreuer"
@@ -35,7 +35,8 @@ preferred-citation:
     - family-names: "Pfeifer"
       given-names: "Nico"
       orcid: "https://orcid.org/0000-0002-4647-8566"
-  year: 2026
-  journal: "arXiv"
-  doi: "10.48550/arXiv.2609.07441"
-  url: "https://arxiv.org/abs/2609.07441"
+  year: 2027
+  collection-title: "The Fifteenth International Conference on Learning Representations"
+  conference:
+    name: "ICLR 2027"
+  url: "https://openreview.net/forum?id=DsF9dWgvpF"

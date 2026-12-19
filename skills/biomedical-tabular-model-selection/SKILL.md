@@ -103,5 +103,5 @@ For local validation, use common splits and metrics, fit preprocessing and featu
 selection inside training folds, preserve patient/batch/time grouping, and keep the
 final test set separate from tuning. A shortlist does not authorize expensive runs.
 
-Cite [the benchmark paper](https://doi.org/10.48550/arXiv.2609.07441), using
+Cite [the ICLR 2027 paper](https://openreview.net/forum?id=DsF9dWgvpF), using
 [CITATION.cff](https://tabbench-bio.eu/CITATION.cff) for citation metadata.

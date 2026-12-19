@@ -1,0 +1,45 @@
+{
+  "_doc": "Rerun the six TDC endpoints on corrected folds and add ICC and AML. Generate a fresh split manifest.",
+  "_samples_doc": "The default sample budgets are 20, 50, 100, 200, 500, 1000, and the full training split.",
+  "caps": [
+    2000,
+    10000,
+    25000,
+    null
+  ],
+  "samples": [
+    20,
+    50,
+    100,
+    200,
+    500,
+    1000,
+    null
+  ],
+  "datasets": [
+    "TDC-BBB-Martins",
+    "TDC-AMES",
+    "TDC-CYP3A4-Veith"
+  ],
+  "datasets_regression": [
+    "TDC-AqSolDB",
+    "TDC-Lipophilicity-AstraZeneca",
+    "TDC-LD50-Zhu",
+    "Clinical-ICC-OS18m",
+    "AML-Cytarabine"
+  ],
+  "models": "models/all.json",
+  "model_cells": {
+    "AUTOGLUON": [
+      "cap_10000_n100",
+      "cap_full"
+    ]
+  },
+  "cv_folds": 5,
+  "time_limit": 3600,
+  "test_size": 0.2,
+  "random_state": 42,
+  "min_samples_per_class": 10,
+  "output": "results/tdc_icc_aml",
+  "cache_dir": ".cache/tdc_icc_aml"
+}

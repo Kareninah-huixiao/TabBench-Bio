@@ -7,15 +7,55 @@ import io
 from dataclasses import replace
 from urllib.request import Request
 
+import numpy as np
 import pandas as pd
 import pytest
 
 pytest.importorskip("rdkit")
 
 from tabbench_bio import io_utils
+from tabbench_bio.benchmark import TabBenchBio
 from tabbench_bio.bio.datasets import BioDatasetSpec, get_spec
 from tabbench_bio.bio.loaders import get_loader
-from tabbench_bio.bio.loaders.tdc import FINGERPRINT_BITS, TdcLoader, prepare_tdc_table
+from tabbench_bio.bio.loaders.tdc import (
+    FINGERPRINT_BITS,
+    TdcLoader,
+    prepare_tdc_table,
+    scaffold_input_groups,
+)
+
+
+def test_tdc_joins_scaffolds_across_all_five_feature_masks():
+    # Two distinct structures differ in one dropped bit per fold. Link the
+    # pairs by scaffold so the whole chain must stay on the same side.
+    bits = np.zeros((11, FINGERPRINT_BITS), dtype=np.uint8)
+    bits[-1] = 1
+    for fold in range(5):
+        order = np.random.default_rng(fold).permutation(FINGERPRINT_BITS)
+        bits[2 * fold : 2 * fold + 2, fold] = 1
+        bits[2 * fold + 1, order[-1]] = 1
+    X = pd.DataFrame(bits)
+    scaffolds = pd.Series([0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6])
+    original, _ = scaffold_input_groups(X, scaffolds)
+    assert original.nunique() == 7
+    groups, metadata = scaffold_input_groups(X, scaffolds, protect_tdc_caps=True)
+    assert groups.iloc[:-1].nunique() == 1
+    assert groups.iloc[-1] != groups.iloc[0]
+    assert metadata["independence_groups"] == 2
+    assert metadata["duplicate_fingerprint_rows"] == 0
+
+
+def test_tdc_rejects_a_custom_cap_that_creates_a_new_match(tmp_path):
+    name = "TDC-AqSolDB"
+    bench = TabBenchBio([], [name], random_state=0, cache_dir=str(tmp_path), bio_max_features=1000)
+    X = np.zeros((2, FINGERPRINT_BITS), dtype=np.uint8)
+    X[1, np.random.default_rng(0).permutation(FINGERPRINT_BITS)[1000]] = 1
+    data = pd.DataFrame(X).assign(target=[0.1, 0.9])
+    with pytest.raises(AssertionError, match="identical train/test fingerprints"):
+        bench._fit_apply_features(data.iloc[:1], data.iloc[1:], name + "_0")
+    bench.bio_max_features = 2000
+    train, test = bench._fit_apply_features(data.iloc[:1], data.iloc[1:], name + "_0")
+    assert train.shape == test.shape == (1, 2001)
 
 
 def test_prepare_tdc_table_deduplicates_and_builds_scaffold_groups():
@@ -75,7 +115,8 @@ def test_tdc_dispatch_is_lazy_and_curated():
 )
 @pytest.mark.parametrize("mirror", [False, True])
 def test_tdc_fetch_uses_registry_source_and_shared_cache(tmp_path, monkeypatch, bio_id, mirror):
-    payload = b"Drug\tY\nCCO\t0\nCCN\t1\n"
+    # Acyclic stereoisomers have different parent keys but identical ECFP4.
+    payload = b"Drug\tY\nC[C@H](O)F\t0\nC[C@@H](O)F\t1\n"
     spec = replace(
         get_spec(bio_id),
         download_url="https://example.org/mirror/endpoint.tab"
@@ -99,6 +140,10 @@ def test_tdc_fetch_uses_registry_source_and_shared_cache(tmp_path, monkeypatch, 
     assert calls == [spec.download_url]
     assert reused.y.equals(raw.y)
     assert raw.X.shape == (2, FINGERPRINT_BITS)
+    assert raw.y.nunique() == 2
+    assert raw.metadata["n_scaffolds"] == 2
+    assert raw.metadata["duplicate_fingerprint_rows"] == 1
+    assert raw.groups.nunique() == 1
     assert raw.problem_type == spec.problem_type
     assert raw.source_url == spec.source_url and raw.citation == spec.citation
     assert raw.metadata["source_sha256"] == spec.download_sha256
