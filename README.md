@@ -7,8 +7,8 @@ gene-expression and methylation data to hospital records. It downloads datasets,
 train/test splits, fits models and ranks their predictions using fold-level Elo.
 The [full configuration](docs/datasets.md) covers 39 classification and 15 regression
 tasks. The [clinical extension](docs/clinical.md) contributes seven classification tasks
-and one regression task, each with five prespecified groups. The ex vivo AML assay
-is listed under gene expression only.
+and two regression tasks, each with five prespecified groups. The AML task predicts
+ex vivo cytarabine sensitivity and appears under both Gene expression and Clinical.
 Clinical is a separate filter alongside the original modalities. Each clinical task appears
 in both relevant bars of the composition chart and counts once in the overall benchmark.
 

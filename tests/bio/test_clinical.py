@@ -86,7 +86,10 @@ def test_remaining_original_datasets_keep_their_order_and_cache_identities():
 def test_clinical_roster_is_a_second_modality_without_new_primary_categories():
     specs = [s for s in runnable_specs() if s.source == "clinical"]
     assert {s.bio_id for s in specs} == set(EXPECTED)
-    assert {s.bio_id for s in specs if not s.clinical} == {"AML-Cytarabine"}
+    assert all(s.clinical for s in specs)
+    aml = get_spec("AML-Cytarabine")
+    assert aml.modalities == ("Gene expression", "Clinical")
+    assert spec_fingerprint(aml) == spec_fingerprint(replace(aml, clinical=False))
     assert {s.bio_id for s in specs if not s.is_classification} == {
         "Clinical-ICC-OS18m",
         "AML-Cytarabine",

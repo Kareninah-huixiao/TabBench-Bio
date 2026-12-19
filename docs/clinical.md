@@ -1,14 +1,14 @@
 # Clinical extension
 
-Seven classification tasks and one regression task contribute 6,104 rows to the registry. A row is an
+Seven classification tasks and two regression tasks contribute 6,484 rows to the registry. A row is an
 eligible observation in one task. The total makes no claim about unique people
 across studies. Each task has one original modality and a second label,
 **Clinical**. Use `--include-data-type Clinical` with `tabbench-bio run` to select
-all eight or `--exclude-data-type Clinical` to omit them. Explicit dataset lists
+all nine or `--exclude-data-type Clinical` to omit them. Explicit dataset lists
 still constrain the selection.
 
-Excluding Clinical leaves 46 tasks, including [AML-Cytarabine](#ex-vivo-cytarabine-sensitivity).
-That task shares this loader but predicts a laboratory measurement. See the
+Excluding Clinical leaves 45 tasks. [AML-Cytarabine](#ex-vivo-cytarabine-sensitivity)
+retains its Gene Expression modality and measures drug sensitivity ex vivo. See the
 [complete roster](datasets.md) for all 54 tasks and their split units.
 We retired `MGYS00005380` because
 all 250 distinct samples from its 63 participants also occur in `MGYS00001056`.
@@ -53,6 +53,7 @@ row once. A fixed training budget can exclude folds with too few training rows.
 | `Clinical-RCC-OS24m` | Other | 720 × 202 | Death within 24 months in patients with kidney cancer, using baseline serum metabolites (380) | Block of inferred trial centres |
 | `Clinical-GAinS-SRS1` | Other | 477 × 2,760 | SRS1 versus other sepsis endotypes, using day-one plasma proteins (271) | Block of assay plates |
 | `Clinical-ICC-OS18m` | Other | 270 × 7,211 | Overall survival in months, capped at 18, from resected intrahepatic cholangiocarcinoma tumour proteomes | FU-ICC plex block or centre |
+| `AML-Cytarabine` | Gene expression | 380 × 19,721 | Ex vivo cytarabine sensitivity of patient specimens, measured as bounded log10 IC50 in µM | Beat AML sequencing wave or FIMM library protocol |
 
 The first five tasks measure transfer between studies or hospitals. CheckMate
 holds out inferred centres within one trial. GAinS tests technical variation

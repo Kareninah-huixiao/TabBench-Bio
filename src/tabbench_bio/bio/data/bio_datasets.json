@@ -1211,7 +1211,7 @@
     },
     "citation": "Beat AML 2.0, waves 1–4, and the FIMM Functional Precision Medicine Tumor Board AML release (Zenodo 7370747).",
     "data_type": "Gene Expression",
-    "clinical": false,
+    "clinical": true,
     "target": "log10_ic50_bounded",
     "problem_type": "regression",
     "group_column": "sequencing_batch",

@@ -72,7 +72,7 @@ identifiers. Each fold holds out one group. For small classification samples,
 TBB can repeat a training draw to allow grouped validation with every class
 on both sides. The two regressions use the ordinary random training draw.
 [Clinical methods](clinical.md) gives exclusions, assay details and sources.
-Only the first eight tasks have the Clinical tag.
+All nine tasks carry the Clinical tag.
 
 | Dataset | Task | Rows | Test rows in folds 0–4 | Input and target | What stays together and what to watch |
 | --- | --- | ---: | --- | --- | --- |
