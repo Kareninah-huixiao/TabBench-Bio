@@ -3,11 +3,15 @@
 import importlib.util
 import json
 from pathlib import Path
+from unittest.mock import Mock
 
+import pandas as pd
 import pytest
 
 from tabbench_bio.config import load_config
+from tabbench_bio.io_utils import atomic_write_json
 from tabbench_bio.model_registry import MODEL_REGISTRY
+from tabbench_bio.result_store import ResultRepository, consolidate_results
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TCML_DIR = REPO_ROOT / "scripts/tcml_v3"
@@ -106,6 +110,78 @@ def test_tcml_v3_plan_generates_28_valid_cells_and_clean_jobs(tmp_path):
     assert len(cap_full_rf) == 20
 
 
+def test_staged_token_is_only_read_by_hosted_workers(tmp_path, monkeypatch):
+    run = _load_module("run")
+    key = tmp_path / "key"
+    monkeypatch.setenv("TABBENCH_TABPFN_TOKEN_FILE", str(key))
+    monkeypatch.setenv("TABPFN_TOKEN", "old")
+    params = dict(device="cpu", threads=16, writer_id="test")
+    peer = run._worker_env(python=tmp_path / "standard/bin/python", **params)
+    assert "TABPFN_TOKEN" not in peer and "TABBENCH_TABPFN_TOKEN_FILE" not in peer
+    key.write_text("test-only\n", encoding="utf-8")
+    hosted = run._worker_env(python=tmp_path / "tabpfn4api/bin/python", **params)
+    assert hosted["TABPFN_TOKEN"] == "test-only" and "TABBENCH_TABPFN_TOKEN_FILE" not in hosted
+
+
+def test_hosted_worker_keeps_pending_shard_resumable(tmp_path, monkeypatch):
+    run = _load_module("run")
+    plan = _load_module("plan").build_plan(run_root=tmp_path)
+    (tmp_path / "control/smoke.ok").touch()
+    (tmp_path / "results/split_manifest.json").touch()
+    monkeypatch.setattr(run, "_venv_python", lambda root, profile: root / profile / "bin/python")
+    monkeypatch.setattr(run.subprocess, "run", Mock())
+    repo = Mock()
+    monkeypatch.setattr(run.ResultRepository, "from_root", Mock(return_value=repo))
+    index, job = next(
+        (i, j)
+        for i, j in enumerate(plan["cpu_jobs"])
+        if j["model"] == "TABPFN-V4-API" and j["seed_index"] == 2
+    )
+    job.update(num_shards=4, shard_index=1)
+    marker = tmp_path / "control/done" / (job["job_id"] + ".done")
+    cfg = load_config(job["config_path"])
+    keys = run._ordered_cell_keys(cfg)[1::4]
+    repo.current.side_effect = [object()] * (len(keys) - 1) + [None]
+    with pytest.raises(AssertionError, match="TABPFN-V4-API predictions still pending"):
+        run.cmd_worker(plan, "cpu", index, threads=16)
+    assert not marker.exists()
+    assert [call.args for call in repo.current.call_args_list] == [
+        (2, key, job["model"]) for key in keys
+    ]
+    repo.current.side_effect = None
+    run.cmd_worker(plan, "cpu", index, threads=16)
+    assert marker.is_file()
+
+
+def test_full_lattice_isolates_each_owned_dataset_and_checks_completion(tmp_path, monkeypatch):
+    run = _load_module("run")
+    plan = _load_module("plan").build_plan(run_root=tmp_path)
+    (tmp_path / "control/smoke.ok").touch()
+    (tmp_path / "results/split_manifest.json").touch()
+    monkeypatch.setattr(run, "_venv_python", lambda root, profile: root / profile / "bin/python")
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
+    child = Mock()
+    monkeypatch.setattr(run.subprocess, "run", child)
+    repo = Mock()
+    monkeypatch.setattr(run.ResultRepository, "from_root", Mock(return_value=repo))
+    index, job = next(
+        (i, j)
+        for i, j in enumerate(plan["gpu_jobs"])
+        if j["model"] == "LATTICE" and j["cell"] == "cap_2000" and j["seed_index"] == 2
+    )
+    job.update(num_shards=3, shard_index=1)
+    size = len(run._ordered_cell_keys(load_config(job["config_path"])))
+    repo.current.return_value = None
+    with pytest.raises(AssertionError, match="LATTICE predictions still pending"):
+        run.cmd_worker(plan, "gpu", index, threads=16)
+    assert not (tmp_path / "control/done" / (job["job_id"] + ".done")).exists()
+    assert [call.args[0][-6:] for call in child.call_args_list] == [
+        ["--seed-index", "2", "--num-shards", str(size), "--shard-index", str(i)]
+        for i in range(1, size, 3)
+    ]
+    assert all(call.kwargs["check"] for call in child.call_args_list)
+
+
 def test_firepfn_workers_use_private_triton_caches(tmp_path, monkeypatch):
     run = _load_module("run")
     plan = _load_module("plan").build_plan(run_root=tmp_path, repo_root=REPO_ROOT)
@@ -122,6 +198,7 @@ def test_firepfn_workers_use_private_triton_caches(tmp_path, monkeypatch):
         caches.append(cache)
 
     monkeypatch.setattr(run.subprocess, "run", check_worker)
+    monkeypatch.setattr(run.ResultRepository, "from_root", Mock())
     jobs = [i for i, job in enumerate(plan["gpu_jobs"]) if job["model"] == "FIREPFN"]
     for index in jobs[:2]:
         run.cmd_worker(plan, "gpu", index, threads=16)
@@ -146,6 +223,8 @@ def test_tcml_v3_shell_and_sbatch_scripts_use_lf_and_expected_slurm_flags():
         "smoke.ok",
         "ARRAY_CHUNK_SIZE=1000",
         "afterany:${prev_id}",
+        "afterany:${FINALIZE_DEPS[*]}",
+        "TABBENCH_RESTART_JOBS",
         "JOB_OFFSET",
         "EXPECTED_CPU_COUNT",
         "tbb-v3-env",
@@ -298,3 +377,89 @@ def test_submit_sh_resume_windows_stay_below_slurm_max_array_size():
     assert "JOB_OFFSET=${chunk_offset}" in submit_text
     assert "windows.setdefault(idx // chunk_size, []).append(idx)" in submit_text
     assert "rel = [idx - offset for idx in windows[window]]" in submit_text
+
+
+def test_slurm_oom_restarts_only_the_interrupted_worker(tmp_path, monkeypatch):
+    run = _load_module("run")
+    plan = _load_module("plan").build_plan(run_root=tmp_path)
+    job = next(
+        j
+        for j in plan["gpu_jobs"]
+        if j["cell"] == "cap_2000" and j["model"] == "LATTICE" and j["seed_index"] == 2
+    )
+    plan.update(cpu_jobs=[], gpu_jobs=[job])
+    cfg = load_config(job["config_path"])
+    job.update(shard_index=0, num_shards=2)
+    keys = cfg["datasets_regression"]
+    key = next(k for s, k in run._owned_units(job, cfg) if k.removesuffix("_0") in keys)
+    record = dict(
+        dataset=key,
+        model="LATTICE",
+        task_type="regression",
+        n_features=2000,
+        n_train_samples=20,
+        n_test_samples=2,
+        status="pass",
+        reason="",
+        hardware={"allocated_cpus": 16, "allocated_memory_mb": 81920},
+    )
+    frame = pd.DataFrame({"target": [1.0, 2.0]})
+    monkeypatch.setenv("TABBENCH_WRITER_ID", "prep")
+    repo = ResultRepository(cfg["output_dir"], cfg)
+    repo.write(dict(record, model="DUMMY"), seed=2, prediction=frame, ground_truth=frame)
+    consolidate_results(plan["results_dir"])
+    active = tmp_path / "control/active" / (job["job_id"] + ".json")
+    split = dict(
+        array="123",
+        task="7",
+        allocation="456",
+        seed=2,
+        cell=job["cell"],
+        record=record,
+        writer="tbb-v3-" + job["job_id"],
+    )
+    atomic_write_json(active, split)
+    accounting = (
+        "123_7|456|OUT_OF_MEMORY|node|2026-12-19T13:42:46|16|80G\n"
+        "123_7.batch|456.batch|OUT_OF_MEMORY|node|2026-12-19T13:42:46|16|\n"
+    )
+    query = Mock(return_value=accounting)
+    submit = Mock()
+    monkeypatch.setattr(run.subprocess, "check_output", query)
+    monkeypatch.setattr(run.subprocess, "run", submit)
+    monkeypatch.setenv("SLURM_JOB_ID", "555")
+    monkeypatch.setenv("TABBENCH_GPU_CONCURRENT", "16")
+    for state in ("FAILED", "CANCELLED", "TIMEOUT"):
+        query.return_value = accounting.replace("OUT_OF_MEMORY", state)
+        with pytest.raises(AssertionError, match="Incomplete workers"):
+            run.cmd_finalize(plan, 16)
+        submit.assert_not_called()
+        assert active.exists()
+    query.return_value = accounting
+    for invalid in (dict(seed=3), dict(allocation="999"), dict(cell="cap_full"), dict(writer="x")):
+        atomic_write_json(active, {**split, **invalid})
+        with pytest.raises(AssertionError):
+            run.cmd_finalize(plan, 16)
+        submit.assert_not_called()
+    atomic_write_json(active, split)
+    run.cmd_finalize(plan, 16)
+    assert not active.exists()
+    submit.assert_called_once()
+    assert "--resume" in submit.call_args.args[0]
+    env = submit.call_args.kwargs["env"]
+    assert "SLURM_JOB_ID" not in env
+    assert env["TABBENCH_RESTART_JOBS"] == job["job_id"]
+    assert env["TABBENCH_GPU_CONCURRENT"] == "16"
+    repo = ResultRepository.from_root(plan["results_dir"], cell=job["cell"])
+    result = repo.current(2, key, "LATTICE")
+    assert result.status == "fail" and result.reason == "slurm_oom"
+    assert result.record["slurm_step_id"] == "456.batch"
+    assert result.artifact_hashes == (None, None, None)
+    # Replaying the same evidence after a commit cannot append a duplicate.
+    atomic_write_json(active, split)
+    assert run._record_slurm_oom(job, active)
+    repo.reload()
+    assert len(repo.attempts()) == 2
+    with pytest.raises(AssertionError, match="Incomplete workers"):
+        run.cmd_finalize(plan, 16)
+    submit.assert_called_once()

@@ -18,6 +18,16 @@ Standalone SLURM pipeline for a fresh TabBench-Bio v3.0 run on TCML with zero v2
 - GPU partition: `--partition=L40Sday --account=l40s --gres=gpu:L40S:1`
 - Dependency chain: `tbb-v3-env -> tbb-v3-prep -> tbb-v3-smoke -> (tbb-v3-cpu & tbb-v3-gpu) -> tbb-v3-finalize` (all dependent jobs use `--kill-on-invalid-dep=yes`)
 
+## Slurm memory failures
+
+Each eligible dataset, model, grid cell and fold gets its own attempt. A memory failure on one fold never excludes another. Full-sample LATTICE jobs use a fresh process for each dataset to release host memory.
+
+Before fitting, each array worker saves the current split and its Slurm IDs in `control/active/`. It removes that file after committing the outcome. A worker writes its completion marker only when every assigned split has a result or an explicit skip.
+
+The finalizer runs after the arrays end, even if a worker failed. It checks the interrupted split against the job plan, DUMMY dimensions and `sacct`. If both the matching allocation and its batch step report `OUT_OF_MEMORY`, the split receives a terminal `fail` with reason `slurm_oom`. A result already committed before the kill takes precedence.
+
+The finalizer resubmits the affected workers with the same resource limits and schedules a new finalizer. Restarted workers skip recorded outcomes. A second OOM on a different split follows the same rule. Missing evidence, timeouts, cancellations and unrelated crashes block publication until resolved. A process kill alone is insufficient evidence of an OOM.
+
 ## Usage
 
 Dry-run first from the repository root on the TCML login node:
@@ -32,7 +42,7 @@ Submit the full clean-slate pipeline:
 bash scripts/tcml_v3/submit.sh --run-root /scratch/$USER/tabbench-bio-v3
 ```
 
-Resume an interrupted v3.0 run (if any task fails or times out, `--kill-on-invalid-dep=yes` cancels `finalize` while completed jobs retain `control/done/*.done` markers; `--resume` skips completed jobs/units and resubmits remaining work plus `finalize`):
+For other interruptions, check the finalizer log, resolve the cause and resume once the previous jobs have stopped. The launcher skips workers with `control/done/*.done` markers.
 
 ```bash
 bash scripts/tcml_v3/submit.sh --run-root /scratch/$USER/tabbench-bio-v3 --resume

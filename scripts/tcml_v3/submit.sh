@@ -4,8 +4,8 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 RUN_ROOT="$REPO_ROOT/runs/v3_clean"
 VENV_ROOT=""
-MAX_CPU_CONCURRENT=16
-MAX_GPU_CONCURRENT=8
+MAX_CPU_CONCURRENT="${TABBENCH_CPU_CONCURRENT:-16}"
+MAX_GPU_CONCURRENT="${TABBENCH_GPU_CONCURRENT:-8}"
 ARRAY_CHUNK_SIZE=1000
 DRY_RUN=0
 RESUME=0
@@ -94,6 +94,7 @@ if [[ "$CPU_COUNT" -le 0 || "$GPU_COUNT" -le 0 ]]; then
 fi
 
 EXPORT_VARS="ALL,REPO_ROOT=$REPO_ROOT,RUN_ROOT=$RUN_ROOT,VENV_ROOT=$VENV_ROOT,EXPECTED_CPU_COUNT=$CPU_COUNT,EXPECTED_GPU_COUNT=$GPU_COUNT"
+EXPORT_VARS+=",TABBENCH_CPU_CONCURRENT=$MAX_CPU_CONCURRENT,TABBENCH_GPU_CONCURRENT=$MAX_GPU_CONCURRENT"
 
 submit() {
     if [[ "$DRY_RUN" -eq 1 ]]; then
@@ -118,14 +119,16 @@ submit_chunked_array() {
     if [[ "$RESUME" -eq 1 ]]; then
         local chunk_lines
         chunk_lines=$(
-            python3 - "$RUN_ROOT/control/jobs.json" "$RUN_ROOT/control/done" "$stage" "$ARRAY_CHUNK_SIZE" <<'PY'
+            python3 - "$RUN_ROOT/control/jobs.json" "$RUN_ROOT/control/done" "$stage" "$ARRAY_CHUNK_SIZE" "${TABBENCH_RESTART_JOBS:-}" <<'PY'
 import json, pathlib, sys
 plan = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
 done_dir = pathlib.Path(sys.argv[2])
 stage = sys.argv[3]
 chunk_size = int(sys.argv[4])
 jobs = plan["cpu_jobs"] if stage == "cpu" else plan["gpu_jobs"]
-pending = [i for i, j in enumerate(jobs) if not (done_dir / f"{j['job_id']}.done").is_file()]
+restart = set(sys.argv[5].split(",")) if sys.argv[5] else set()
+pending = [i for i, j in enumerate(jobs) if (not restart or j["job_id"] in restart)
+           and not (done_dir / f"{j['job_id']}.done").is_file()]
 def _compact(idxs):
     ranges, start, prev = [], idxs[0], idxs[0]
     for x in idxs[1:]:
@@ -311,7 +314,7 @@ fi
 FINALIZE_DEP_ARGS=()
 if [[ "${#FINALIZE_DEPS[@]}" -gt 0 ]]; then
     IFS=":"
-    FINALIZE_DEP_ARGS=(--dependency="afterok:${FINALIZE_DEPS[*]}" --kill-on-invalid-dep=yes)
+    FINALIZE_DEP_ARGS=(--dependency="${BASE_WORKER_DEP:+$BASE_WORKER_DEP,}afterany:${FINALIZE_DEPS[*]}" --kill-on-invalid-dep=yes)
     unset IFS
 fi
 

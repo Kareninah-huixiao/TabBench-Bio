@@ -16,6 +16,7 @@ from tabbench_bio.result_store import (
     CANONICAL_FILENAME,
     WRITER_DIRECTORY,
     ResultRepository,
+    is_slurm_oom,
 )
 from tabbench_bio.split_manifest import consistent_truth_hashes
 
@@ -85,9 +86,9 @@ def sample_fallback_chain(
 
 
 def record_is_memory_failure(record: dict, log_path: str | os.PathLike[str]) -> bool:
-    """Recognise new and legacy terminal records caused by GPU memory capacity."""
+    """Recognise terminal records caused by GPU or host memory limits."""
     reason = record["reason"] if "reason" in record else ""
-    if reason in MEMORY_FAILURE_REASONS:
+    if reason in MEMORY_FAILURE_REASONS or is_slurm_oom(record):
         return True
     error = record["error"] if "error" in record else ""
     return reason == "fit_error" and (
