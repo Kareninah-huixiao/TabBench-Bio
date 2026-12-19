@@ -31,6 +31,11 @@ def test_registry_links_and_sitemaps_are_consistent(tmp_path):
         "source": "geo",
         "description": "Gene expression measurements used to distinguish case & control samples.",
         "source_url": "https://example.org/source?x=1&y=2",
+        "repositories": {"GEO": "https://example.org/collection"},
+        "source_links": {
+            "First study": "https://example.org/source?x=1&y=2",
+            "Second & final": "https://example.org/second",
+        },
         "default_cell": "cap_100_n20",
         "metrics": [{"key": "f1_macro", "label": "Macro-F1", "better": "high"}],
         "scores_file": "example.json",
@@ -102,9 +107,6 @@ def test_registry_links_and_sitemaps_are_consistent(tmp_path):
     relative = detail_url("dataset", dataset["dataset_id"])
     assert f"{domain}{relative}" in text_urls
     assert f'href="{relative}"' in (tmp_path / "datasets.html").read_text(encoding="utf-8")
-    assert 'href="https://example.org/source?x=1&amp;y=2"' in (
-        tmp_path / "datasets.html"
-    ).read_text(encoding="utf-8")
     assert not list(tmp_path.glob("dataset-*.html"))
     overview = (tmp_path / "models.html").read_text(encoding="utf-8")
     assert (
@@ -123,7 +125,15 @@ def test_registry_links_and_sitemaps_are_consistent(tmp_path):
     dataset_html = (tmp_path / "datasets/geo-example-test/index.html").read_text(encoding="utf-8")
     model_html = (tmp_path / "models/rf/index.html").read_text(encoding="utf-8")
     assert 'data-entity-id="GEO/example &amp; test"' in dataset_html
-    for html in [dataset_html, (tmp_path / "datasets.html").read_text(encoding="utf-8")]:
+    registry_html = (tmp_path / "datasets.html").read_text(encoding="utf-8")
+    assert registry_html.count('class="source-link"') == 1
+    assert 'href="https://example.org/collection"' in registry_html
+    assert "GEO ↗" in registry_html and "First study" not in registry_html
+    assert dataset_html.count('class="source-link"') == 2
+    assert 'href="https://example.org/source?x=1&amp;y=2"' in dataset_html
+    assert 'href="https://example.org/second"' in dataset_html
+    assert "Second &amp; final ↗" in dataset_html
+    for html in [dataset_html, registry_html]:
         assert "Gene expression · Clinical" not in html
         assert 'href="/datasets/?modality=Gene%20expression">Gene expression</a>' in html
         assert 'href="/datasets/?modality=Clinical">Clinical</a>' in html

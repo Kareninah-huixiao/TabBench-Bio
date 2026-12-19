@@ -49,7 +49,7 @@ test('dataset details show the task type and preserve filters and budgets', asyn
   };
   vm.runInContext(`DATA = {
     datasets: [{dataset_id: 'GEO-X', display_name: 'Example dataset', modality: 'Gene expression',
-      task: 'Classification', problem_type: 'multiclass', target: 'Diagnosis', source: 'geo', source_url: null,
+      task: 'Classification', problem_type: 'multiclass', target: 'Diagnosis', source: 'geo', repositories: {GEO: null},
       scores_file: 'scores.json', default_cell: 'ref', metrics: [{key: 'f1_macro', label: 'Macro-F1'}]}],
     models: {}, cell_options: [{id: 'ref', feature_cap: 2000, n_train: 100}]
   };
@@ -61,6 +61,15 @@ test('dataset details show the task type and preserve filters and budgets', asyn
   assert.equal(ctx.location.replaced, undefined);
   assert.equal(elements['detail-title'].textContent, 'Example dataset');
   assert.equal(elements['detail-task'].textContent, 'Multiclass classification');
+  assert.equal(elements['detail-source'].innerHTML, '');
+  vm.runInContext(`DATA.datasets[0].source_links = {
+    GSE1: 'https://example.org/1', 'Study & cohort': 'https://example.org/2?a=1&b=2'
+  };`, ctx);
+  await vm.runInContext('initializeDatasetDetail()', ctx);
+  assert.match(elements['detail-source'].innerHTML, /href="https:\/\/example.org\/1"[^>]*>GSE1 ↗/);
+  assert.match(elements['detail-source'].innerHTML, /2\?a=1&amp;b=2"[^>]*>Study &amp; cohort ↗/);
+  assert.equal(vm.runInContext('sourceLinks({GEO: "https://example.org/"})', ctx),
+    '<a class="source-link" href="https://example.org/" target="_blank" rel="noreferrer">GEO ↗</a>');
   assert.equal(vm.runInContext('datasetLink("GEO-Y")', ctx), 'https://tabbench-bio.eu/datasets/geo-y/?p=2000&metric=f1_macro');
 });
 
@@ -69,9 +78,10 @@ test('Clinical filters overlap existing modalities without duplicating datasets'
   vm.runInContext(datasets, ctx);
   vm.runInContext(`
     DATA = { datasets: [
-      {dataset_id: "a", display_name: "A", modality: "Gene expression", modalities: ["Gene expression", "Clinical"]},
-      {dataset_id: "b", display_name: "B", modality: "Gene expression"},
-      {dataset_id: "c", display_name: "C", modality: "Other", modalities: ["Other", "Clinical"]}
+      {dataset_id: "a", display_name: "A", modality: "Gene expression", modalities: ["Gene expression", "Clinical"],
+       repositories: {TCGA: "https://example.org/tcga", GEO: "https://example.org/geo"}, source_links: {GSE123: "https://example.org/123"}},
+      {dataset_id: "b", display_name: "B", modality: "Gene expression", repositories: {GEO: "https://example.org/geo"}},
+      {dataset_id: "c", display_name: "C", modality: "Other", modalities: ["Other", "Clinical"], repositories: {PRIDE: "https://example.org/pride"}}
     ] };
     byId("dataset-sort").value = "display_name";
   `, ctx);
@@ -82,6 +92,13 @@ test('Clinical filters overlap existing modalities without duplicating datasets'
   assert.equal(ids(""), "abc");
   assert.equal(ids("Clinical"), "ac");
   assert.equal(ids("Gene expression"), "ab");
+  vm.runInContext('byId("dataset-source").value = "GEO"', ctx);
+  assert.equal(ids(""), "ab");
+  assert.equal(ids("Clinical"), "a");
+  vm.runInContext('byId("dataset-source").value = "PRIDE"', ctx);
+  assert.equal(ids("Clinical"), "c");
+  vm.runInContext('byId("dataset-source").value = ""; byId("dataset-search").value = "gse123"', ctx);
+  assert.equal(ids(""), "a");
 });
 
 test('model switching navigates to the selected card while retaining controls', async () => {

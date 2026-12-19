@@ -32,6 +32,7 @@ test('composition stacks each dataset once by modality and registry problem type
     { modality: 'A', task: 'Regression', problem_type: 'regression' },
   ]);
   assert.equal(layout.barmode, 'stack');
+  assert.deepEqual(layout.shapes, []);
   assert.deepEqual(traces[0].y, ['B', 'A']);
   assert.deepEqual(traces.map(t => [t.name, t.x]), [
     ['Binary classification (1)', [0, 1]],
@@ -49,12 +50,19 @@ test('older and custom datasets remain visible without an inferred class count',
   assert.deepEqual(traces.map(t => t.name), ['Classification (2)']);
 });
 
-test('Clinical has a separate bar and each task counts once in the legend', () => {
-  const { traces } = composition([
+test('Clinical stays below smaller modalities with a dashed divider and unique legend counts', () => {
+  const { traces, layout } = composition([
+    { modality: 'A', modalities: ['A', 'Clinical'], problem_type: 'binary' },
     { modality: 'A', modalities: ['A', 'Clinical'], problem_type: 'binary' },
     { modality: 'A', problem_type: 'binary' },
+    { modality: 'B', problem_type: 'binary' },
   ]);
-  assert.deepEqual(traces[0].y, ['Clinical', 'A']);
-  assert.deepEqual(traces[0].x, [1, 2]);
-  assert.equal(traces[0].name, 'Binary classification (2)');
+  assert.deepEqual(traces[0].y, ['Clinical', 'B', 'A']);
+  assert.deepEqual(traces[0].x, [2, 1, 3]);
+  assert.equal(traces[0].name, 'Binary classification (4)');
+  assert.equal(layout.shapes.length, 1);
+  const [divider] = layout.shapes;
+  assert.equal(divider.line.dash, 'dash');
+  assert.deepEqual([divider.xref, divider.x0, divider.x1], ['paper', 0, 1]);
+  assert.deepEqual([divider.yref, divider.y0, divider.y1], ['y', 0.5, 0.5]);
 });

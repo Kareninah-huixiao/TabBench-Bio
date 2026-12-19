@@ -58,7 +58,7 @@
           <h1>Why High-Dimensional Biomedical Tables Need a Feature-by-Sample Benchmark</h1>
           <div class="blog-meta">
             <time datetime="2026-11-10">10 November 2026</time>
-            <span>Paper: <a href="https://arxiv.org/abs/2609.07441" target="_blank" rel="noreferrer">arXiv:2609.07441 ↗</a></span>
+            <span>Paper: <a href="https://openreview.net/forum?id=DsF9dWgvpF" target="_blank" rel="noreferrer">ICLR 2027 ↗</a></span>
           </div>
         </div>
       </div>
@@ -68,7 +68,7 @@
       <article class="shell blog-article">
         <p>Most tabular ML benchmarks test models on tables that have thousands of rows and a few dozen columns. Molecular and biomedical data usually runs in the opposite direction. A gene-expression study, a DNA methylation cohort, or a microbiome survey might expose 10,000 to 50,000 measured variables for 80 patients. In that high-dimensional, low-sample-size (HDLSS) regime, the ratio of features to samples changes both what statistical estimators can learn and whether a model fits into GPU memory within a realistic timeout.</p>
 
-        <p>That mismatch motivated <a href="https://arxiv.org/abs/2609.07441" target="_blank" rel="noreferrer">TabBench-Bio</a>. Instead of reporting one score per dataset at whatever size the original authors happened to publish, the benchmark evaluates every model across a controlled two-dimensional grid of feature counts and training-sample budgets on shared cross-validation splits.</p>
+        <p>That mismatch motivated <a href="https://openreview.net/forum?id=DsF9dWgvpF" target="_blank" rel="noreferrer">TabBench-Bio</a>. Instead of reporting one score per dataset at whatever size the original authors happened to publish, the benchmark evaluates every model across a controlled two-dimensional grid of feature counts and training-sample budgets on shared cross-validation splits.</p>
 
         <div class="blog-callout">
           <p><strong>Paper vs. live leaderboard:</strong> The submitted paper (Kreuer et al., 2026) analyzed a fixed snapshot of 43 datasets and 21 models (19 peer models plus Constant and AutoGluon). Since publication, the living benchmark has grown to <a href="/datasets/">46 biomedical datasets</a> and <a href="/models/">39 evaluated model configurations</a>. Numbers attributed to the paper below refer to that 43-dataset snapshot.</p>

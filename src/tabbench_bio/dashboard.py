@@ -11,6 +11,7 @@ import re
 import shutil
 from importlib.metadata import version
 from pathlib import Path
+from urllib.parse import urlencode
 
 import pandas as pd
 from threadpoolctl import threadpool_limits
@@ -327,6 +328,25 @@ def model_meta(model_id: str, registry: dict[str, dict]) -> dict[str, object]:
     }
 
 
+SOURCE_LABELS = {
+    "chembl": "ChEMBL",
+    "custom": "Custom",
+    "fusionai": "FusionAI",
+    "geo": "GEO",
+    "geo_matrix": "GEO",
+    "gp": "Genomic prediction",
+    "kaggle": "Kaggle",
+    "local": "Local",
+    "metabolomics": "Metabolomics Workbench",
+    "metagenomics": "MetaML",
+    "mgnify": "MGnify",
+    "moleculenet": "MoleculeNet",
+    "openml": "OpenML",
+    "tcga": "TCGA",
+    "tdc": "TDC",
+}
+
+
 def dataset_source_url(source: str, fetch_id: str) -> str | None:
     source = source.lower()
     if source == "openml":
@@ -346,6 +366,46 @@ def dataset_source_url(source: str, fetch_id: str) -> str | None:
     if source == "chembl":
         return f"https://www.ebi.ac.uk/chembl/explore/target/{fetch_id}"
     return None
+
+
+def add_dataset_sources(dataset: dict) -> None:
+    """Use repository names in the overview and study accessions on detail pages."""
+    source = dataset["source"]
+    fetch_id = dataset.pop("fetch_id")
+    url = dataset["source_url"] or dataset_source_url(source, fetch_id)
+    dataset["source_url"] = url
+    if source in {"geo", "geo_matrix"}:
+        dataset["source_links"] = {fetch_id.split("@", 1)[0]: url}
+    if source != "clinical":
+        dataset["repositories"] = {SOURCE_LABELS[source]: url}
+    elif fetch_id in {"breast_pcr", "fibrosis", "crc"}:
+        if fetch_id == "crc":
+            label, database = "BioProject", "bioproject"
+            term = " OR ".join(f"{acc}[Project Accession]" for acc in dataset["source_links"])
+        else:
+            label, database = "GEO", "gds"
+            series = " OR ".join(f"{acc}[ACCN]" for acc in dataset["source_links"])
+            term = f"({series}) AND gse[ETYP]"
+        query = urlencode({"term": term})
+        dataset["source_url"] = f"https://www.ncbi.nlm.nih.gov/{database}/?{query}"
+        dataset["repositories"] = {label: dataset["source_url"]}
+    elif fetch_id in {"icc", "aml"}:
+        dataset["repositories"] = dataset["source_links"]
+    elif fetch_id == "pdac":
+        links = dataset["source_links"]
+        dataset["repositories"] = {
+            "TCGA": links["TCGA-PAAD"],
+            "CPTAC": links["CPTAC-3"],
+            "ICGC": "https://docs.icgc-argo.org/docs/data-access/icgc-25k-data",
+            "GEO": links["GSE79668"],
+        }
+    else:
+        label = {
+            "gains": "PRIDE",
+            "checkmate": "Metabolomics Workbench",
+            "eicu": "PhysioNet",
+        }[fetch_id]
+        dataset["repositories"] = {label: url}
 
 
 def add_dataset_performance(
@@ -1065,10 +1125,7 @@ def build_website(
     models = {key: model_meta(key, registry) for key in model_ids}
     datasets = dataset_metadata(configs)
     for dataset in datasets:
-        fetch_id = dataset.pop("fetch_id")
-        dataset["source_url"] = dataset["source_url"] or dataset_source_url(
-            dataset["source"], fetch_id
-        )
+        add_dataset_sources(dataset)
     progress = progress_summary(configs, status)
     dashboard_path = output / "data" / "dashboard.json"
     prior = ()
@@ -1112,7 +1169,7 @@ def build_website(
             "tagline": "A living benchmark for tabular learning in biomedical HDLSS regimes.",
             "snapshot_utc": progress["snapshot_utc"],
             "reference_cell": reference_cell,
-            "paper_url": "https://arxiv.org/abs/2609.07441",
+            "paper_url": "https://openreview.net/forum?id=DsF9dWgvpF",
             "github_url": "https://github.com/not-a-feature/TabBench-Bio",
             "domain": "tabbench-bio.eu",
             "contact_url": "https://github.com/not-a-feature/TabBench-Bio/issues",

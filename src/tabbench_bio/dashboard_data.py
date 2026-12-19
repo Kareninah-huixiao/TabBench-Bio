@@ -79,6 +79,8 @@ def dataset_metadata(configs):
             )
             if spec.clinical:
                 row["modalities"] = list(spec.modalities)
+            if spec.source_links:
+                row["source_links"] = spec.source_links
         rows.append(row)
     return rows
 

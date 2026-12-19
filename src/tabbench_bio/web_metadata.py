@@ -10,7 +10,13 @@ from xml.sax.saxutils import escape
 from tabbench_bio.io_utils import read_lf_bytes
 from tabbench_bio.releases import LATEST_RESULTS_URL
 from tabbench_bio.resources import resource_root
-from tabbench_bio.static_pages import detail_url, modality_links, model_label, write_static_pages
+from tabbench_bio.static_pages import (
+    detail_url,
+    modality_links,
+    model_label,
+    source_links,
+    write_static_pages,
+)
 
 SKILL_NAME = "biomedical-tabular-model-selection"
 
@@ -170,7 +176,7 @@ Download the Markdown file directly; no repository clone is needed.
 - [Dataset registry]({project_url}/datasets/)
 - [Model registry]({project_url}/models/)
 - [Artifact browser]({project_url}/artifacts.html)
-- [Manuscript]({paper_url})
+- [ICLR 2027 paper]({paper_url})
 
 ## Machine-readable data
 
@@ -182,15 +188,11 @@ Download the Markdown file directly; no repository clone is needed.
 
 ## Citation
 
-If you read or use the benchmark, website, or published result artifacts, cite:
-
-Kreuer, J.; Ouaari, S.; Hellmig, J.; Braitinger, J.; Pfeifer, N. (2026). TabBench-Bio: A Living Benchmark for Machine Learning on High-Dimensional Biomedical Tables. arXiv:2609.07441. https://doi.org/10.48550/arXiv.2609.07441
+Kreuer, J., Ouaari, S., Hellmig, J., Braitinger, J., and Pfeifer, N. (2027). [TabBench-Bio: A Living Benchmark for Machine Learning on High-Dimensional Biomedical Tables]({paper_url}). The Fifteenth International Conference on Learning Representations (ICLR 2027).
 
 - [Citation File Format metadata]({project_url}/CITATION.cff)
-- Citation target: [TabBench-Bio paper](https://doi.org/10.48550/arXiv.2609.07441)
-- Authors: Jules Kreuer, Sofiane Ouaari, Julia Hellmig, Julius Braitinger, and Nico Pfeifer
-- DOI: [10.48550/arXiv.2609.07441](https://doi.org/10.48550/arXiv.2609.07441)
-- arXiv: [2609.07441](https://arxiv.org/abs/2609.07441)
+- [BibTeX]({project_url}/CITATION.bib)
+- [arXiv preprint](https://arxiv.org/abs/2609.07441) · [Preprint DOI](https://doi.org/10.48550/arXiv.2609.07441)
 
 ## Optional
 
@@ -348,13 +350,7 @@ def write_dataset_registry_summary(site_dir: Path) -> None:
     rows = []
     for dataset in sorted(registry["datasets"], key=lambda row: row["display_name"].casefold()):
         detail = detail_url("dataset", dataset["dataset_id"])
-        source_url = dataset.get("source_url")
-        source = (
-            f'<a class="source-link" href="{escape(source_url, {chr(34): "&quot;"})}" '
-            f'target="_blank" rel="noreferrer">{escape(dataset["source"])} ↗</a>'
-            if source_url
-            else escape(dataset["source"])
-        )
+        source = source_links(dataset["repositories"]) or escape(dataset["source"])
         cells = [
             f'<a class="dataset-name dataset-link" href="{escape(detail)}">'
             f"{escape(dataset['display_name'])}</a>"
@@ -362,7 +358,7 @@ def write_dataset_registry_summary(site_dir: Path) -> None:
             modality_links(dataset),
             escape(dataset["target"]),
             escape(dataset["task"]),
-            source,
+            f'<span class="source-links">{source}</span>',
             f'<a class="dataset-open" href="{escape(detail)}">Explore →</a>',
         ]
         rows.append("<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>")

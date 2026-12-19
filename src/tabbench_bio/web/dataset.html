@@ -16,7 +16,7 @@
     crossorigin>
   <link rel="preload" href="assets/fonts/AtkinsonHyperlegibleNext-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.min.css?v=20261129-mobile-menu-3">
-  <link rel="stylesheet" href="dataset-explorer.css?v=20261216-clinical">
+  <link rel="stylesheet" href="dataset-explorer.css?v=20261217-sources">
 </head>
 
 <body data-page="dataset">
@@ -61,8 +61,9 @@
         <p id="dataset-description"></p>
       </header>
       <div class="dataset-context"><span id="detail-task" class="tag"></span><span id="detail-license" class="tag"></span><span id="detail-id" class="tag"></span><span>Target: <strong
-            id="detail-target"></strong></span><a id="detail-source" class="source-link" target="_blank"
-          rel="noreferrer">Source ↗</a></div>
+            id="detail-target"></strong></span>
+        <span id="detail-source" class="source-links" role="group" aria-label="Dataset sources"></span>
+      </div>
       <section class="results-toolbar dataset-toolbar" aria-label="Operating point">
         <p class="analysis-view-note">Mean cross-validation scores for this dataset. Each score comes from the
           requested feature- and sample-cap cell, and failed fits use the constant predictor.</p>
@@ -130,7 +131,7 @@
   </footer>
   <div id="load-error" class="load-error" hidden></div>
   <script src="js/analytics.js?v=20260908-optout"></script>
-  <script src="js/datasets.js?v=20261216-clinical"></script>
+  <script src="js/datasets.js?v=20261217-repositories"></script>
   <script src="js/app.js?v=20261129-mobile-menu-2"></script>
 </body>
 

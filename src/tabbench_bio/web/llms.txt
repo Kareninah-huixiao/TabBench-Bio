@@ -55,7 +55,7 @@ Download the Markdown file directly; no repository clone is needed.
 - [Benchmark and interactive results](https://tabbench-bio.eu/)
 - [Dataset registry](https://tabbench-bio.eu/datasets.html)
 - [Artifact browser](https://tabbench-bio.eu/artifacts.html)
-- [Manuscript](https://arxiv.org/abs/2609.07441)
+- [ICLR 2027 paper](https://openreview.net/forum?id=DsF9dWgvpF)
 
 ## Machine-readable data
 
@@ -67,15 +67,11 @@ Download the Markdown file directly; no repository clone is needed.
 
 ## Citation
 
-If you read or use the benchmark, website, or published result artifacts, cite:
-
-Kreuer, J.; Ouaari, S.; Hellmig, J.; Braitinger, J.; Pfeifer, N. (2026). TabBench-Bio: A Living Benchmark for Machine Learning on High-Dimensional Biomedical Tables. arXiv:2609.07441. https://doi.org/10.48550/arXiv.2609.07441
+Kreuer, J., Ouaari, S., Hellmig, J., Braitinger, J., and Pfeifer, N. (2027). [TabBench-Bio: A Living Benchmark for Machine Learning on High-Dimensional Biomedical Tables](https://openreview.net/forum?id=DsF9dWgvpF). The Fifteenth International Conference on Learning Representations (ICLR 2027).
 
 - [Citation File Format metadata](https://tabbench-bio.eu/CITATION.cff)
-- Citation target: [TabBench-Bio paper](https://doi.org/10.48550/arXiv.2609.07441)
-- Authors: Jules Kreuer, Sofiane Ouaari, Julia Hellmig, Julius Braitinger, and Nico Pfeifer
-- DOI: [10.48550/arXiv.2609.07441](https://doi.org/10.48550/arXiv.2609.07441)
-- arXiv: [2609.07441](https://arxiv.org/abs/2609.07441)
+- [BibTeX](https://tabbench-bio.eu/CITATION.bib)
+- [arXiv preprint](https://arxiv.org/abs/2609.07441) · [Preprint DOI](https://doi.org/10.48550/arXiv.2609.07441)
 
 ## Optional
 

@@ -6,6 +6,7 @@ import re
 import shutil
 import sqlite3
 from pathlib import Path
+from urllib.parse import unquote_plus
 
 import pandas as pd
 import pytest
@@ -22,6 +23,46 @@ from tabbench_bio.model_metadata import PUBLIC_METADATA_FIELDS
 from tabbench_bio.releases import EXTERNAL_RESULTS_URL
 from tabbench_bio.result_store import ResultRepository, consolidate_results
 from tabbench_bio.split_manifest import unit_id
+
+
+def test_dataset_sources_show_repositories_and_keep_accessions_on_details():
+    cfg = {
+        "datasets_classification": [
+            "Clinical-GAinS-SRS1",
+            "Clinical-Breast-pCR",
+            "Clinical-CRC",
+            "Clinical-NAFLD-Fibrosis",
+            "Clinical-PDAC-OS1y",
+            "GEO-GSE10893",
+        ],
+        "datasets_regression": [
+            "GEO-GSE40279-Methylation-Age",
+            "Clinical-ICC-OS18m",
+            "AML-Cytarabine",
+        ],
+    }
+    rows = dashboard.dataset_metadata({"grid": cfg})
+    for row in rows:
+        dashboard.add_dataset_sources(row)
+        repositories = row["repositories"]
+        if row["dataset_id"] == "Clinical-GAinS-SRS1":
+            assert repositories == {"PRIDE": row["source_url"]}
+        elif row["dataset_id"] == "Clinical-PDAC-OS1y":
+            assert set(repositories) == {"TCGA", "CPTAC", "ICGC", "GEO"}
+        elif row["dataset_id"] == "Clinical-CRC":
+            assert repositories == {"BioProject": row["source_url"]}
+            assert set(re.findall(r"PRJ\w+", row["source_url"])) == set(row["source_links"])
+        elif row["dataset_id"] in {"Clinical-ICC-OS18m", "AML-Cytarabine"}:
+            assert len(repositories) == 2 and repositories == row["source_links"]
+        elif row["source"] == "clinical":
+            assert set(repositories) == {"GEO"}
+            query = unquote_plus(repositories["GEO"])
+            assert "AND gse[ETYP]" in query
+            assert set(re.findall(r"GSE\d+", query)) == set(row["source_links"])
+        else:
+            assert repositories == {"GEO": row["source_url"]}
+            accession = row["source_url"].split("acc=")[1]
+            assert row["source_links"] == {accession: row["source_url"]}
 
 
 @pytest.mark.parametrize("parent", ["RF", "XT", "LR", "XGB"])
@@ -382,6 +423,10 @@ def test_dashboard_schema_ratings_fallbacks_and_read_only(database, tmp_path, mo
         name: dashboard.unpack_tables(view) for name, view in parsed["analysis_views"].items()
     }
     home = json.loads((output / "data/home.json").read_text())
+    paper_url = home["meta"]["paper_url"]
+    assert paper_url == "https://openreview.net/forum?id=DsF9dWgvpF"
+    for name in ("CITATION.bib", "CITATION.cff"):
+        assert paper_url in (output / name).read_text(encoding="utf-8")
     assert home["datasets"] == [
         {key: row[key] for key in ("task", "problem_type", "modality")}
         for row in parsed["datasets"]
@@ -466,6 +511,7 @@ def test_dashboard_schema_ratings_fallbacks_and_read_only(database, tmp_path, mo
         assert scores["scores"]
     assert not list(output.rglob("*.tex"))
     home = (output / "index.html").read_text(encoding="utf-8")
+    assert f'href="{paper_url}">Read at ICLR 27' in home
     assert f'<strong id="dataset-count">{len(payload["datasets"]):,}</strong>' in home
     assert (
         f'<strong id="model-count">{payload["meta"]["configured_model_count"]:,}</strong>' in home

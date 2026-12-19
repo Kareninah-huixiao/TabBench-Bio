@@ -73,7 +73,7 @@
   <link rel="preload" href="assets/fonts/AtkinsonHyperlegibleNext-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.min.css?v=20261129-mobile-menu-3">
   <script defer src="js/analytics.js?v=20260908-optout"></script>
-  <script defer src="js/app.js?v=20261216-clinical"></script>
+  <script defer src="js/app.js?v=20261217-clinical-divider"></script>
 </head>
 
 <body data-page="home">
@@ -126,7 +126,7 @@
           feature-by-sample grid.
         </p>
         <div class="hero-actions">
-          <a id="paper-link" class="button button-primary" href="https://arxiv.org/abs/2609.07441">Read on arXiv <span
+          <a id="paper-link" class="button button-primary" href="https://openreview.net/forum?id=DsF9dWgvpF">Read at ICLR 27 <span
               aria-hidden="true">↗</span></a>
           <a id="github-link" class="button" href="https://github.com/not-a-feature/TabBench-Bio">View on GitHub <span
               aria-hidden="true">↗</span></a>
@@ -365,7 +365,7 @@
           <div id="composition-content" class="panel-chart-content">
             <div id="composition-chart" class="plot plot-small" role="region"
               aria-label="Dataset composition by modality and task"></div>
-            <p id="composition-overlap" class="caption" hidden>Clinical datasets also appear in their primary modality. The legend counts each dataset once.</p>
+            <p id="composition-overlap" class="chart-note" hidden>Clinical datasets also appear in their primary modality. The legend counts each dataset once.</p>
           </div>
         </article>
       </div>
@@ -497,10 +497,9 @@ def create_model(task):
             <p class="eyebrow">Machine-readable benchmark</p>
             <h3 id="agent-access-title">Give your AI agent the benchmark map.</h3>
             <p>Use the <a href="skill.md">model-selection agent skill</a> to match methods to your dataset and compute
-              budget. The benchmark guide links the current results and canonical artifacts. Cite Kreuer, Ouaari,
-              Hellmig, Braitinger, and Pfeifer (2026), <em>TabBench-Bio</em>. <a
-                href="https://arxiv.org/abs/2609.07441">arXiv:2609.07441</a> · <a
-                href="https://doi.org/10.48550/arXiv.2609.07441">DOI: 10.48550/arXiv.2609.07441</a>.</p>
+              budget. The benchmark guide links the current results and canonical artifacts. Cite the
+              <a href="https://openreview.net/forum?id=DsF9dWgvpF">ICLR 2027 paper</a> by Kreuer, Ouaari, Hellmig,
+              Braitinger, and Pfeifer.</p>
           </div>
           <a class="agent-access-link" href="llms.txt"><span>Open llms.txt</span><b aria-hidden="true">→</b></a>
         </aside>

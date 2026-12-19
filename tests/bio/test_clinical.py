@@ -98,7 +98,7 @@ def test_clinical_roster_is_a_second_modality_without_new_primary_categories():
     }
     rows = dataset_metadata({"grid": cfg})
     assert len(rows) == len(specs) == 9
-    sources = {s.bio_id: s.source_links for s in specs if s.source_links}
+    sources = {r["dataset_id"]: r["source_links"] for r in rows if "source_links" in r}
     assert set(sources) == {
         "Clinical-Breast-pCR",
         "Clinical-CRC",

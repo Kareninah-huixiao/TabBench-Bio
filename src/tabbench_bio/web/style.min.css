@@ -318,7 +318,7 @@ border-block: 1px solid var(--line);
 .blog-figure { margin: 32px 0; padding: 24px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .blog-figure figcaption { margin-top: 14px; color: var(--muted); font-size: 0.8rem; line-height: 1.5; max-width: 78ch; }
 .timeline-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.timeline-svg { display: block; width: 100%; max-width: 670px; min-width: 460px; height: auto; font-family: var(--sans); }
+.timeline-svg { display: block; width: 100%; max-width: 670px; height: auto; font-family: var(--sans); }
 .tl-spine { stroke: var(--line); stroke-width: 2; }
 .tl-stem { stroke: var(--line); stroke-width: 1.5; }
 .tl-dot-violet { fill: var(--violet); stroke: var(--surface); stroke-width: 2.5; }

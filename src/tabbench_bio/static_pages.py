@@ -26,6 +26,15 @@ def modality_links(dataset: dict) -> str:
     )
 
 
+def source_links(links: dict) -> str:
+    return " ".join(
+        f'<a class="source-link" href="{escape(url)}" target="_blank" rel="noreferrer">'
+        f"{escape(label)} ↗</a>"
+        for label, url in links.items()
+        if url
+    )
+
+
 def replace_element(html: str, element_id: str, content: str) -> str:
     pattern = rf'(<(?P<tag>\w+)\b[^>]*\bid="{element_id}"[^>]*>).*?(</(?P=tag)>)'
     html, count = re.subn(pattern, lambda match: match[1] + content + match[3], html, flags=re.S)
@@ -192,13 +201,8 @@ def dataset_page(
     ):
         html = replace_element(html, element_id, escape(value))
     html = replace_element(html, "detail-modality", modality_links(dataset))
-    source = dataset.get("source_url")
-    html = replace_element(html, "detail-source", escape(dataset["source"]) + " ↗")
-    html = re.sub(
-        r'(<a id="detail-source"[^>]*)(>)',
-        lambda m: m[1] + (f' href="{escape(source, quote=True)}"' if source else " hidden") + m[2],
-        html,
-    )
+    sources = dataset["source_links"] if "source_links" in dataset else dataset["repositories"]
+    html = replace_element(html, "detail-source", source_links(sources))
     cell = dataset["default_cell"]
     option = next(row for row in registry["cell_options"] if row["id"] == cell)
     metric = dataset["metrics"][0]

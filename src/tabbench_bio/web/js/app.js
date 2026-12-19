@@ -1440,11 +1440,12 @@ function renderComposition() {
     ["regression", "Regression", "--violet"],
   ];
   const labels = row => row.modalities || [row.modality];
-  const modalities = [...new Set(DATA.datasets.flatMap(labels))]
-    .sort((a, b) => {
-      const count = modality => DATA.datasets.filter(row => labels(row).includes(modality)).length;
-      return count(a) - count(b) || a.localeCompare(b);
-    });
+  const primary = new Set(DATA.datasets.flatMap(labels));
+  const hasClinical = primary.delete("Clinical");
+  const count = modality => DATA.datasets.filter(row => labels(row).includes(modality)).length;
+  const modalities = [...primary].sort((a, b) => count(a) - count(b) || a.localeCompare(b));
+  // Plotly draws horizontal bars from the bottom up.
+  if (hasClinical) modalities.unshift("Clinical");
   const traces = [];
   for (const [type, label, color] of tasks) {
     const rows = DATA.datasets.filter(dataset => taskType(dataset) === type);
@@ -1469,12 +1470,16 @@ function renderComposition() {
     margin: { l: mobile ? 105 : 125, r: mobile ? 16 : 25, t: 18, b: mobile ? 100 : 62 },
     barmode: "stack",
     bargap: 0.3,
+    shapes: hasClinical && modalities.length > 1 ? [{
+      type: "line", xref: "paper", x0: 0, x1: 1, yref: "y", y0: 0.5, y1: 0.5,
+      line: { color: css("--muted"), width: 1, dash: "dash" }, opacity: 0.65,
+    }] : [],
     xaxis: axes({ title: "Datasets", dtick: 2 }),
     yaxis: axes({ showgrid: false, tickmode: "array", tickvals: modalities, ticktext: modalities.map(modality => `<a style="color: ${css("--ink")}" href="${siteUrl("datasets/")}?modality=${encodeURIComponent(modality)}">${escapeHtml(modality)}</a>`) }),
     legend: { orientation: "h", traceorder: "normal", x: 0, y: -0.2, font: { size: 12, color: css("--muted") } },
   });
   const chart = byId("composition-chart");
-  byId("composition-overlap").hidden = !modalities.includes("Clinical");
+  byId("composition-overlap").hidden = !hasClinical;
   Plotly.react(chart, traces, layout, PLOT_CONFIG).then(() => {
     chart.querySelectorAll(".ytick a").forEach(link => {
       link.style.fill = css("--ink");

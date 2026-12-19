@@ -1,12 +1,15 @@
 "use strict";
 
-const SOURCE_LABELS = {openml: "OpenML", geo: "GEO", geo_matrix: "GEO", tcga: "TCGA", mgnify: "MGnify", tdc: "TDC", chembl: "ChEMBL", gp: "Genomic prediction", local: "Local", fusionai: "FusionAI", metagenomics: "MetaML", moleculenet: "MoleculeNet", metabolomics: "Metabolomics", clinical: "Clinical"};
 const DATASET_FILTERS = ["modality", "task", "source"];
 const MODEL_LINE_COLORS = ["#a11e3b", "#168c85", "#b58928", "#8277cc", "#3682b9", "#ce7454", "#71974e", "#c666a3"];
 let ACTIVE_DATASET = null;
 let DATASET_SCORES = [];
 
-function sourceLabel(source) { return SOURCE_LABELS[source] || source; }
+function sourceLinks(links) {
+  return Object.entries(links).filter(([, url]) => url).map(([label, url]) =>
+    `<a class="source-link" href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${escapeHtml(label)} ↗</a>`
+  ).join(" ");
+}
 function datasetModalities(row) { return row.modalities || [row.modality]; }
 function modalityLinks(row) {
   return datasetModalities(row).map(label =>
@@ -15,7 +18,8 @@ function modalityLinks(row) {
 }
 function filterValues(row, key) {
   if (key === "modality") return datasetModalities(row);
-  return [key === "source" ? sourceLabel(row.source) : row[key]];
+  if (key === "source") return Object.keys(row.repositories);
+  return [row[key]];
 }
 function datasetLink(datasetId) {
   const params = new URLSearchParams(window.location.search);
@@ -28,11 +32,12 @@ function filteredDatasetRows() {
   const sort = byId("dataset-sort").value;
   const field = sort === "name-desc" ? "display_name" : sort;
   return DATA.datasets.filter(row =>
-    [row.display_name, row.dataset_id, row.target, ...datasetModalities(row), row.task, sourceLabel(row.source)].join(" ").toLowerCase().includes(query)
+    [row.display_name, row.dataset_id, row.target, ...datasetModalities(row), row.task,
+      ...Object.keys(row.repositories), ...Object.keys(row.source_links ?? {})].join(" ").toLowerCase().includes(query)
     && DATASET_FILTERS.every(key => !byId(`dataset-${key}`).value || filterValues(row, key).includes(byId(`dataset-${key}`).value))
   ).sort((a, b) => {
-    const left = field === "source" ? sourceLabel(a.source) : a[field];
-    const right = field === "source" ? sourceLabel(b.source) : b[field];
+    const left = field === "source" ? Object.keys(a.repositories).join(" ") : a[field];
+    const right = field === "source" ? Object.keys(b.repositories).join(" ") : b[field];
     return (sort === "name-desc" ? -1 : 1) * left.localeCompare(right, undefined, {numeric: true})
       || a.display_name.localeCompare(b.display_name);
   });
@@ -49,7 +54,7 @@ function renderDatasetRegistry() {
   byId("dataset-table").innerHTML = rows.length ? rows.map(row => `<tr>
     <td><a class="dataset-name dataset-link" href="${escapeHtml(datasetLink(row.dataset_id))}">${escapeHtml(row.display_name)}</a><span class="dataset-id">${escapeHtml(row.dataset_id)}</span></td>
     <td>${modalityLinks(row)}</td><td>${escapeHtml(row.target)}</td><td>${escapeHtml(row.task)}</td>
-    <td>${row.source_url ? `<a class="source-link" href="${escapeHtml(row.source_url)}" target="_blank" rel="noreferrer">${escapeHtml(sourceLabel(row.source))} ↗</a>` : escapeHtml(sourceLabel(row.source))}</td>
+    <td><span class="source-links">${sourceLinks(row.repositories) || escapeHtml(row.source)}</span></td>
     <td><a class="dataset-open" href="${escapeHtml(datasetLink(row.dataset_id))}" aria-label="Explore ${escapeHtml(row.display_name)}">Explore →</a></td>
   </tr>`).join("") : '<tr><td colspan="6" class="dataset-empty">No datasets match these filters. Clear filters to see the full registry.</td></tr>';
 }
@@ -151,9 +156,7 @@ async function initializeDatasetDetail() {
   byId("detail-task").textContent = taskLabels[ACTIVE_DATASET.problem_type] ?? ACTIVE_DATASET.task;
   byId("detail-license").textContent = `Licence: ${ACTIVE_DATASET.license || "Not specified"}`;
   byId("detail-target").textContent = ACTIVE_DATASET.target;
-  byId("detail-source").textContent = `${sourceLabel(ACTIVE_DATASET.source)} ↗`;
-  byId("detail-source").hidden = !ACTIVE_DATASET.source_url;
-  if (ACTIVE_DATASET.source_url) byId("detail-source").href = ACTIVE_DATASET.source_url;
+  byId("detail-source").innerHTML = sourceLinks(ACTIVE_DATASET.source_links ?? ACTIVE_DATASET.repositories);
   const response = await fetch(siteUrl(`data/datasets/${ACTIVE_DATASET.scores_file}`));
   if (!response.ok) throw new Error("Could not load dataset scores");
   const payload = await response.json();
