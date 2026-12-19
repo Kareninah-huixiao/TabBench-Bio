@@ -52,6 +52,7 @@ from tqdm import tqdm
 
 from tabbench_bio.bio import (
     DEFAULT_MAX_FEATURES,
+    cap_features,
     fingerprint,
     get_spec,
     is_bio_dataset,
@@ -749,13 +750,18 @@ class TabBenchBio:
         cap = self.bio_max_features
         n_capped = 0
         if cap is not None and X_train.shape[1] > cap:
-            rng = np.random.default_rng(self.random_state)
             # Prefixes of one seeded permutation are nested across feature caps: the
             # 2k-feature cell is a strict subset of the 10k-feature cell for this fold.
-            chosen = np.sort(rng.permutation(X_train.shape[1])[:cap])
-            cols = X_train.columns[chosen]
-            n_capped = X_train.shape[1] - len(cols)
-            X_train, X_test = X_train[cols], X_test[cols]
+            n_capped = X_train.shape[1] - cap
+            X_train = cap_features(X_train, max_features=cap, random_state=self.random_state)
+            X_test = X_test[X_train.columns]
+            if spec and spec.source == "tdc":
+                # Custom caps or seeds may collapse inputs outside the standard grid.
+                train_bits = np.packbits(X_train.to_numpy(dtype=np.uint8), axis=1)
+                test_bits = np.packbits(X_test.to_numpy(dtype=np.uint8), axis=1)
+                assert set(map(bytes, train_bits)).isdisjoint(map(bytes, test_bits)), (
+                    f"{key}: identical train/test fingerprints at cap={cap}, seed={self.random_state}"
+                )
 
         # Missing values are left in place; imputation is per-model at predict time
         # (predictions._apply_nan_policy).

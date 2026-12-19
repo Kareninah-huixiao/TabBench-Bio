@@ -423,7 +423,7 @@
     "enabled": true,
     "redistributable": false,
     "license": "CC BY 4.0 via TDC; underlying source terms require verification before re-hosting",
-    "notes": "Validated official Harvard Dataverse file 4259566. Canonical parent structures, exact-molecule deduplication, 2048-bit ECFP4, grouped by Bemis-Murcko scaffold. Quality pass: 1954 molecules, 2048 features, 1187 groups; 1 invalid structure and 11 conflicting molecules dropped.",
+    "notes": "Validated official Harvard Dataverse file 4259566. Canonical parent structures, exact-molecule deduplication, 2048-bit ECFP4, grouped by scaffold and matching full or capped inputs. Verified 1954 molecules, 2048 features, 1178 groups. 1 invalid structure and 11 conflicting molecules dropped.",
     "download_url": "https://dataverse.harvard.edu/api/access/datafile/4259566",
     "download_sha256": "eb32676c7bf6e2bcd98b7625186bbb2ba4e4644c1d1468dfa18b6be665bd5e98",
     "source_url": "https://tdcommons.ai/single_pred_tasks/adme/#bbb-blood-brain-barrier-martins-et-al",
@@ -441,7 +441,7 @@
     "enabled": true,
     "redistributable": false,
     "license": "CC BY 4.0 via TDC; underlying source terms require verification before re-hosting",
-    "notes": "Validated official Harvard Dataverse file 4259564. Canonical parent structures, exact-molecule deduplication, 2048-bit ECFP4, grouped by Bemis-Murcko scaffold. Quality pass: 7255 molecules, 2048 features, 3008 groups; no invalid or conflicting structures.",
+    "notes": "Validated official Harvard Dataverse file 4259564. Canonical parent structures, exact-molecule deduplication, 2048-bit ECFP4, grouped by scaffold and matching full or capped inputs. Verified 7255 molecules, 2048 features, 2702 groups. No invalid or conflicting structures.",
     "download_url": "https://dataverse.harvard.edu/api/access/datafile/4259564",
     "download_sha256": "825c2b4c31c9cec81aa32eb394fd24e6b32ee4959905d4272e56483ecb6f3e16",
     "source_url": "https://tdcommons.ai/single_pred_tasks/tox/#ames-mutagenicity",
@@ -459,7 +459,7 @@
     "enabled": true,
     "redistributable": false,
     "license": "CC BY 4.0 via TDC; underlying source terms require verification before re-hosting",
-    "notes": "Validated official Harvard Dataverse file 4259582. Canonical parent structures, exact-molecule deduplication, 2048-bit ECFP4, grouped by Bemis-Murcko scaffold. Quality pass: 12300 molecules, 2048 features, 7867 groups; 1 invalid and 1 conflicting molecule dropped.",
+    "notes": "Validated official Harvard Dataverse file 4259582. Canonical parent structures, exact-molecule deduplication, 2048-bit ECFP4, grouped by scaffold and matching full or capped inputs. Verified 12300 molecules, 2048 features, 7754 groups. 1 invalid and 1 conflicting molecule dropped.",
     "download_url": "https://dataverse.harvard.edu/api/access/datafile/4259582",
     "download_sha256": "4c85a4cea9ffadd36fdd188f96b866d1d8db5d333a6d423172cf4363a585565a",
     "source_url": "https://tdcommons.ai/single_pred_tasks/adme/#cyp-p450-3a4-inhibition-veith-et-al",
@@ -477,7 +477,7 @@
     "enabled": true,
     "redistributable": false,
     "license": "CC BY 4.0 via TDC; underlying source terms require verification before re-hosting",
-    "notes": "Validated official Harvard Dataverse file 4259610. Canonical parent structures, median target for exact duplicates, 2048-bit ECFP4, grouped by Bemis-Murcko scaffold. Quality pass: 9562 molecules, 2048 features, 4620 groups; 2 invalid structures dropped.",
+    "notes": "Validated official Harvard Dataverse file 4259610. Canonical parent structures, median target for exact duplicates, 2048-bit ECFP4, grouped by scaffold and matching full or capped inputs. Verified 9562 molecules, 2048 features, 4189 groups. 2 invalid structures dropped.",
     "download_url": "https://dataverse.harvard.edu/api/access/datafile/4259610",
     "download_sha256": "0b593f7b55abbe477ba4284aefd7b5450551f4ed21ac4aed80a097931141c9a4",
     "source_url": "https://tdcommons.ai/single_pred_tasks/adme/#solubility-aqsoldb",
@@ -495,7 +495,7 @@
     "enabled": true,
     "redistributable": false,
     "license": "CC BY 4.0 via TDC; underlying source terms require verification before re-hosting",
-    "notes": "Validated official Harvard Dataverse file 4259595. Canonical parent structures, 2048-bit ECFP4, grouped by Bemis-Murcko scaffold. Quality pass: 4200 molecules, 2048 features, 2447 groups; no invalid or duplicate structures.",
+    "notes": "Validated official Harvard Dataverse file 4259595. Canonical parent structures, 2048-bit ECFP4, grouped by scaffold and matching full or capped inputs. Verified 4200 molecules, 2048 features, 2415 groups. No invalid or duplicate structures.",
     "download_url": "https://dataverse.harvard.edu/api/access/datafile/4259595",
     "download_sha256": "14add1edb356e62f78256ff964c0cbba03c007be3ff48d6d4c18679f307f1d4c",
     "source_url": "https://tdcommons.ai/single_pred_tasks/adme/#lipophilicity-astrazeneca",
@@ -513,7 +513,7 @@
     "enabled": true,
     "redistributable": false,
     "license": "CC BY 4.0 via TDC; underlying source terms require verification before re-hosting",
-    "notes": "Validated official Harvard Dataverse file 4267146. Canonical parent structures, median target for exact duplicates, 2048-bit ECFP4, grouped by Bemis-Murcko scaffold. Quality pass: 7341 molecules, 2048 features, 3605 groups; 1 invalid structure dropped.",
+    "notes": "Validated official Harvard Dataverse file 4267146. Canonical parent structures, median target for exact duplicates, 2048-bit ECFP4, grouped by scaffold and matching full or capped inputs. Verified 7341 molecules, 2048 features, 3520 groups. 1 invalid structure dropped.",
     "download_url": "https://dataverse.harvard.edu/api/access/datafile/4267146",
     "download_sha256": "fdae7cfe7840fcca3341be0126cb6cbf1b16a4fcde42865f98cb9ca607f5ff16",
     "source_url": "https://tdcommons.ai/single_pred_tasks/tox/#acute-toxicity-ld50",
@@ -782,6 +782,13 @@
     "source": "clinical",
     "fetch_id": "pdac",
     "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE79668",
+    "source_links": {
+      "TCGA-PAAD": "https://portal.gdc.cancer.gov/projects/TCGA-PAAD",
+      "CPTAC-3": "https://portal.gdc.cancer.gov/projects/CPTAC-3",
+      "ICGC PACA-AU": "https://object.genomeinformatics.org/icgc25k-open/?list-type=2&prefix=release_28/data/PACA-AU/&delimiter=/",
+      "ICGC PACA-CA": "https://object.genomeinformatics.org/icgc25k-open/?list-type=2&prefix=release_28/data/PACA-CA/&delimiter=/",
+      "GSE79668": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE79668"
+    },
     "citation": "TCGA-PAAD (Raphael et al., 2017, Nicolle et al., 2019), Cao et al. (2021) CPTAC-3, ICGC release 28 PACA-AU and PACA-CA, Kirby et al. (2016) GSE79668.",
     "data_type": "Gene Expression",
     "clinical": true,
@@ -842,6 +849,13 @@
     "source": "clinical",
     "fetch_id": "crc",
     "source_url": "https://bioconductor.org/packages/curatedMetagenomicData/",
+    "source_links": {
+      "PRJEB7774": "https://www.ncbi.nlm.nih.gov/bioproject/PRJEB7774",
+      "PRJEB6070": "https://www.ncbi.nlm.nih.gov/bioproject/PRJEB6070",
+      "PRJEB10878": "https://www.ncbi.nlm.nih.gov/bioproject/PRJEB10878",
+      "PRJEB12449": "https://www.ncbi.nlm.nih.gov/bioproject/PRJEB12449",
+      "PRJDB4176": "https://www.ncbi.nlm.nih.gov/bioproject/PRJDB4176"
+    },
     "citation": "curatedMetagenomicData, FengQ 2015 EH5530, ZellerG 2014 EH5938, YuJ 2015 EH5926, VogtmannE 2016 EH5878, YachidaS 2019 EH7259.",
     "data_type": "Metagenomics",
     "clinical": true,
@@ -851,7 +865,7 @@
     "enabled": true,
     "redistributable": false,
     "license": "curatedMetagenomicData and originating study terms",
-    "description": "Stool metagenomic species abundances distinguish adults with colorectal cancer from controls in five countries. Each country is represented by a different study.",
+    "description": "This task uses stool microbial species abundances from curatedMetagenomicData to distinguish adults with colorectal cancer from controls. Each fold holds out one study from a different country.",
     "notes": "Log1p of percentage abundance. Excludes few-polyps controls and species absent from training. Stage 0 cases, control comorbidities and timing of stool collection around colonoscopy vary by study.",
     "train_prevalence_filter": 0.001,
     "download_files": {
@@ -938,6 +952,13 @@
     "source": "clinical",
     "fetch_id": "fibrosis",
     "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE135251",
+    "source_links": {
+      "GSE130970": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE130970",
+      "GSE135251": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE135251",
+      "GSE162694": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE162694",
+      "GSE174478": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE174478",
+      "GSE240729": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE240729"
+    },
     "citation": "GEO GSE135251, GSE130970, GSE162694, GSE174478 and GSE240729.",
     "data_type": "Gene Expression",
     "clinical": true,
@@ -1068,6 +1089,13 @@
     "source": "clinical",
     "fetch_id": "breast_pcr",
     "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE66305",
+    "source_links": {
+      "GSE16446": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE16446",
+      "GSE25066": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE25066",
+      "GSE32646": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE32646",
+      "GSE41998": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE41998",
+      "GSE66305": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE66305"
+    },
     "citation": "NCBI GEO GSE16446, GSE25066, GSE32646, GSE41998 and GSE66305 (CHER-LOB, PMID 26245675).",
     "data_type": "Gene Expression",
     "clinical": true,
@@ -1118,6 +1146,109 @@
       "GPL571.gz": {
         "url": "https://ftp.ncbi.nlm.nih.gov/geo/platforms/GPLnnn/GPL571/annot/GPL571.annot.gz",
         "checksum": "9f5a482f9f3d478b47fc80124600319e569f1e9ab447f3f256d61b1fbacce4fa",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "Clinical-ICC-OS18m",
+    "display_name": "Intrahepatic cholangiocarcinoma survival capped at 18 months",
+    "source": "clinical",
+    "fetch_id": "icc",
+    "source_url": "https://doi.org/10.1016/j.ccell.2021.12.006",
+    "source_links": {
+      "Cancer Cell": "https://doi.org/10.1016/j.ccell.2021.12.006",
+      "Nature Communications": "https://www.nature.com/articles/s41467-026-70817-1"
+    },
+    "citation": "Dong et al., Cancer Cell (2022), Table S1, and Werner et al., Nature Communications (2026), Supplementary Data 1, 2, 5 and 9.",
+    "data_type": "Mass Spectrometry",
+    "clinical": true,
+    "target": "survival_18m",
+    "problem_type": "regression",
+    "group_column": "batch_block",
+    "enabled": true,
+    "redistributable": false,
+    "license": "Individual article and supplementary data terms",
+    "description": "Predict overall survival in months up to 18 months from tumour proteomics after resection of intrahepatic cholangiocarcinoma. The five folds hold out three FU-ICC plex blocks, MSKCC and UKF in turn.",
+    "notes": "Use the reported survival intervals. Exclude patients censored before 18 months. Of 270 retained patients, 195 reach the cap. The three FU-ICC blocks share a centre. Staging, margin documentation, treatments and assay platforms differ by cohort.",
+    "download_files": {
+      "d2.xlsx": {
+        "url": "https://ars.els-cdn.com/content/image/1-s2.0-S1535610821006590-mmc2.xlsx",
+        "checksum": "edf369d6c4fc618d66cd285fae570f0c4425d563fcf0e862f8eac28b6aaccabd",
+        "algorithm": "sha256"
+      },
+      "w3.xlsx": {
+        "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-026-70817-1/MediaObjects/41467_2026_70817_MOESM3_ESM.xlsx",
+        "checksum": "c823c7c42c355f4627b0e54d285116442cfc3858c35703b0d962559347c4e0fd",
+        "algorithm": "sha256"
+      },
+      "w4.xlsx": {
+        "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-026-70817-1/MediaObjects/41467_2026_70817_MOESM4_ESM.xlsx",
+        "checksum": "484b240428bbac0ca69a634bb9b09e9e0d6c7976bc0a7a24a039c5b6644d64e5",
+        "algorithm": "sha256"
+      },
+      "w7.xlsx": {
+        "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-026-70817-1/MediaObjects/41467_2026_70817_MOESM7_ESM.xlsx",
+        "checksum": "6922e7f348d09c439d8d1dbe257b11cddf5ac224acd3b84295642a1cf83256c7",
+        "algorithm": "sha256"
+      },
+      "w11.xlsx": {
+        "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-026-70817-1/MediaObjects/41467_2026_70817_MOESM11_ESM.xlsx",
+        "checksum": "2a7b57e85379eb567855aa2e3aac76ed5f0d95043202be0efa8e45038cc4b075",
+        "algorithm": "sha256"
+      }
+    }
+  },
+  {
+    "bio_id": "AML-Cytarabine",
+    "display_name": "Ex vivo cytarabine sensitivity in acute myeloid leukaemia",
+    "source": "clinical",
+    "fetch_id": "aml",
+    "source_url": "https://biodev.github.io/BeatAML2/",
+    "source_links": {
+      "Beat AML 2.0": "https://biodev.github.io/BeatAML2/",
+      "Zenodo": "https://zenodo.org/records/7370747"
+    },
+    "citation": "Beat AML 2.0, waves 1–4, and the FIMM Functional Precision Medicine Tumor Board AML release (Zenodo 7370747).",
+    "data_type": "Gene Expression",
+    "clinical": false,
+    "target": "log10_ic50_bounded",
+    "problem_type": "regression",
+    "group_column": "sequencing_batch",
+    "enabled": true,
+    "redistributable": false,
+    "license": "Beat AML 2.0 and FIMM Zenodo record 7370747 terms",
+    "description": "Predict ex vivo cytarabine sensitivity from within-specimen RNA expression ranks. The target is the log10 IC50 in micromolar, bounded to the common dose interval of 0.0137 to 10 micromolar.",
+    "notes": "One specimen per patient. Exclude discordant FIMM assay and RNA records. Hold out three inferred Beat AML wave blocks and two FIMM library protocols in turn. Culture medium, disease stage and assay resolution vary. This endpoint measures cell viability in vitro and cannot establish clinical treatment response.",
+    "download_files": {
+      "beatcounts.txt": {
+        "url": "https://media.githubusercontent.com/media/biodev/beataml2.0_data/main/beataml_waves1to4_counts_dbgap.txt",
+        "checksum": "26302116e26138e980a7816303a0886a89a3c951f3ba673051a46c96a658680d",
+        "algorithm": "sha256"
+      },
+      "beatraw.txt": {
+        "url": "https://raw.githubusercontent.com/biodev/beataml2.0_data/main/beataml_wv1to4_raw_inhibitor_v4_dbgap.txt",
+        "checksum": "02b5ee45ff758c7a401747fddb1c5129c9f681c061f0c5c4b14241691b14ae07",
+        "algorithm": "sha256"
+      },
+      "beatfit.txt": {
+        "url": "https://media.githubusercontent.com/media/biodev/beataml2.0_data/main/beataml_probit_curve_fits_v4_dbgap.txt",
+        "checksum": "d4bc5f0d91f66314107411e0f2511adc987e29df5b83d9b03df56d3d12928314",
+        "algorithm": "sha256"
+      },
+      "beatmap.xlsx": {
+        "url": "https://media.githubusercontent.com/media/biodev/beataml2.0_data/main/beataml_waves1to4_sample_mapping.xlsx",
+        "checksum": "5581140cedd3348ec78bed878c27aa12c9538a5fab115324b91ca56aa138f0fc",
+        "algorithm": "sha256"
+      },
+      "beatclinical.xlsx": {
+        "url": "https://media.githubusercontent.com/media/biodev/beataml2.0_data/main/beataml_wv1to4_clinical.xlsx",
+        "checksum": "bc692f647f93945e1cf883271af5501bf75c8af3e681676241093c198ed167ad",
+        "algorithm": "sha256"
+      },
+      "fimm.zip": {
+        "url": "https://zenodo.org/records/7370747/files/Functional_Precision_Medicine_Tumor_Board_AML.zip?download=1",
+        "checksum": "31ed820b7a39c778bd5e894ce87f62eb74d19f1abe44dcf67f4bb89dbb9a36e6",
         "algorithm": "sha256"
       }
     }

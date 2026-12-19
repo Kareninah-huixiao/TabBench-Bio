@@ -5,9 +5,10 @@
 TabBench-Bio benchmarks machine learning on biological tables, from high-dimensional
 gene-expression and methylation data to hospital records. It downloads datasets, fixes the
 train/test splits, fits models and ranks their predictions using fold-level Elo.
-The full configuration covers 39 classification and 13 regression datasets.
-The [clinical extension](docs/clinical.md) contributes seven of the classification tasks,
-each with five prespecified groups.
+The [full configuration](docs/datasets.md) covers 39 classification and 15 regression
+tasks. The [clinical extension](docs/clinical.md) contributes seven classification tasks
+and one regression task, each with five prespecified groups. The ex vivo AML assay
+is listed under gene expression only.
 Clinical is a separate filter alongside the original modalities. Each clinical task appears
 in both relevant bars of the composition chart and counts once in the overall benchmark.
 
@@ -206,10 +207,11 @@ Datasets and models retain their providers' licences.
 
 ## Paper citation
 
-Kreuer, J., Ouaari, S., Hellmig, J., Braitinger, J., and Pfeifer, N. (2026).
-TabBench-Bio: A Living Benchmark for Machine Learning on High-Dimensional Biomedical Tables.
-[arXiv:2609.07441](https://arxiv.org/abs/2609.07441).
-[DOI: 10.48550/arXiv.2609.07441](https://doi.org/10.48550/arXiv.2609.07441).
+Kreuer, J., Ouaari, S., Hellmig, J., Braitinger, J., and Pfeifer, N. (2027).
+[TabBench-Bio: A Living Benchmark for Machine Learning on High-Dimensional Biomedical Tables](https://openreview.net/forum?id=DsF9dWgvpF).
+The Fifteenth International Conference on Learning Representations (ICLR 2027).
+
+[arXiv preprint](https://arxiv.org/abs/2609.07441)
 
 ## Agent skill for model selection
 

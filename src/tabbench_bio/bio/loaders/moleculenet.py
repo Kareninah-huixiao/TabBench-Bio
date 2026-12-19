@@ -6,45 +6,17 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import numpy as np
 import pandas as pd
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
 
 from tabbench_bio.bio.cache import default_bio_cache_dir
 from tabbench_bio.bio.loaders.base import BioRawDataset
-from tabbench_bio.bio.loaders.tdc import prepare_tdc_table
+from tabbench_bio.bio.loaders.tdc import prepare_tdc_table, scaffold_input_groups
 from tabbench_bio.io_utils import download_file
 
 if TYPE_CHECKING:
     from tabbench_bio.bio.datasets import BioDatasetSpec
 
 ENDPOINTS = {"SR-MMP", "NR-AhR"}
-
-
-def scaffold_input_groups(X: pd.DataFrame, scaffolds: pd.Series) -> tuple[pd.Series, dict]:
-    """Join scaffold families transitively when they share a fingerprint vector."""
-    assert len(X) == len(scaffolds) and not scaffolds.isna().any()
-    values = X.to_numpy(dtype=np.uint8)
-    assert np.isin(X.to_numpy(), [0, 1]).all()
-    scaffold_codes, scaffold_names = pd.factorize(scaffolds, sort=True)
-    fingerprints, input_codes = np.unique(values, axis=0, return_inverse=True)
-    n_rows, n_scaffolds = len(X), len(scaffold_names)
-    rows = np.tile(np.arange(n_rows), 2)
-    columns = np.concatenate([n_rows + scaffold_codes, n_rows + n_scaffolds + input_codes])
-    size = n_rows + n_scaffolds + len(fingerprints)
-    graph = coo_matrix((np.ones(len(rows)), (rows, columns)), shape=(size, size)).tocsr()
-    _, labels = connected_components(graph, directed=False)
-    groups = pd.Series(
-        [f"molecular_component:{label}" for label in labels[:n_rows]],
-        name="scaffold_input_component",
-    )
-    return groups, {
-        "independence_groups": int(groups.nunique()),
-        "unique_fingerprints": len(fingerprints),
-        "duplicate_fingerprint_rows": n_rows - len(fingerprints),
-        "grouping": "Connected components of Bemis-Murcko scaffolds and identical 2048-bit inputs",
-    }
 
 
 def prepare_tox21_table(

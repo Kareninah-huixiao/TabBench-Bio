@@ -9,9 +9,14 @@ MAX_GPU_CONCURRENT="${TABBENCH_GPU_CONCURRENT:-8}"
 ARRAY_CHUNK_SIZE=1000
 DRY_RUN=0
 RESUME=0
+GRID=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --grid)
+            GRID="$2"
+            shift 2
+            ;;
         --run-root)
             RUN_ROOT="$2"
             shift 2
@@ -46,6 +51,10 @@ done
 LOG_DIR="$RUN_ROOT/logs"
 
 if [[ "$RESUME" -eq 1 ]]; then
+    if [[ -n "$GRID" ]]; then
+        echo "--resume uses the saved grid. Omit --grid." >&2
+        exit 1
+    fi
     if [[ ! -f "$RUN_ROOT/control/jobs.json" ]]; then
         echo "--resume requires an existing control/jobs.json under $RUN_ROOT (wait for or rerun tbb-v3-env first)" >&2
         exit 1
@@ -71,7 +80,9 @@ PY
     fi
 else
     VENV_ROOT="${VENV_ROOT:-$RUN_ROOT/.venvs}"
-    read -r CPU_COUNT GPU_COUNT < <(python3 "$REPO_ROOT/scripts/tcml_v3/plan.py" --repo-root "$REPO_ROOT" --count-only)
+    GRID="${GRID:-grid_sweep_all.json}"
+    [[ "$GRID" =~ ^[a-zA-Z0-9_-]+\.json$ ]] || { echo "Invalid grid filename" >&2; exit 1; }
+    read -r CPU_COUNT GPU_COUNT < <(python3 "$REPO_ROOT/scripts/tcml_v3/plan.py" --repo-root "$REPO_ROOT" --grid "$GRID" --count-only)
     if [[ "$CPU_COUNT" -le 0 || "$GPU_COUNT" -le 0 ]]; then
         echo "Unexpected job counts: cpu=$CPU_COUNT gpu=$GPU_COUNT" >&2
         exit 1
@@ -247,7 +258,7 @@ if [[ "$RESUME" -eq 0 ]]; then
         --job-name=tbb-v3-env \
         --partition=day \
         --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=80G --time=06:00:00 \
-        --export="$EXPORT_VARS" \
+        --export="${EXPORT_VARS},GRID=$GRID" \
         --output="$LOG_DIR/tbb-v3-env-%j.out" \
         "$REPO_ROOT/scripts/tcml_v3/setup.sbatch")
 

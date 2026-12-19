@@ -13,8 +13,8 @@ from tabbench_bio.bio.loaders import get_loader
 from tabbench_bio.bio.loaders.moleculenet import (
     MoleculeNetLoader,
     prepare_tox21_table,
-    scaffold_input_groups,
 )
+from tabbench_bio.bio.loaders.tdc import scaffold_input_groups
 
 
 def test_fingerprint_collision_joins_entire_scaffold_families_transitively():

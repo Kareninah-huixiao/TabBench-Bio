@@ -43,6 +43,8 @@ def spec_fingerprint(spec: BioDatasetSpec) -> str:
     }
     if spec.source == "metagenomics":
         payload["cohort_version"] = COHORT_VERSION
+    if spec.source == "tdc":
+        payload["grouping"] = "scaffold-input-components-v1"
     if spec.source == "clinical":
         # Also covers cohort selection, the dynamic PDAC manifests and train-only
         # constant filtering. Do not invalidate published nonclinical caches.

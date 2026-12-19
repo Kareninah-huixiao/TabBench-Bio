@@ -11,6 +11,7 @@ from pathlib import Path
 
 EXPECTED_TIME_LIMIT_S = 3600
 EXPECTED_CELL_COUNT = 28
+DEFAULT_GRID = "grid_sweep_all.json"
 # Capped full-sample cell that includes every enabled dataset (unlike cap_full, which
 # excludes gp-maize-FT and gp-switchgrass-HT by explicit width-budget policy).
 FREEZE_REFERENCE_CELL = "cap_25000"
@@ -30,7 +31,7 @@ def _cell_name(cap: int | None, n_train: int | None) -> str:
 def _load_roster_entries(repo_root: Path, grid: dict) -> list[dict]:
     models_dir = repo_root / "configs"
     base_spec = grid["models"]
-    assert isinstance(base_spec, str), "grid_sweep_all.json must reference a models JSON file"
+    assert isinstance(base_spec, str), "The grid must reference a models JSON file"
     base_entries = json.loads((models_dir / base_spec).read_text(encoding="utf-8"))
     assert isinstance(base_entries, list) and base_entries
 
@@ -47,15 +48,20 @@ def _load_roster_entries(repo_root: Path, grid: dict) -> list[dict]:
 
 
 def _job_shards(
-    model_key: str, device: str, n_train: int | None, cv_folds: int
+    model_key: str, n_train: int | None, grid: dict
 ) -> list[tuple[int | None, int, int]]:
     """Return ``(seed_index, num_shards, shard_index)`` slices that fit inside 24h SLURM walls."""
     if model_key == "AUTOGLUON" or n_train is None or n_train >= 500:
-        # Four shards keep the full roster within the 18-split wall-time margin.
+        # The full registry uses four shards. Small explicit rosters fit in one.
+        rosters = [grid["datasets"], grid["datasets_regression"]]
+        shards = 4
+        if all(isinstance(names, list) for names in rosters):
+            shards = math.ceil(sum(map(len, rosters)) / 18)
+            assert shards > 0, "Empty rerun roster"
         return [
-            (seed_index, 4, shard_index)
-            for seed_index in range(cv_folds)
-            for shard_index in range(4)
+            (seed_index, shards, shard_index)
+            for seed_index in range(grid["cv_folds"])
+            for shard_index in range(shards)
         ]
     return [(None, 1, 0)]
 
@@ -97,16 +103,22 @@ def _registry_devices_stdlib(repo_root: Path) -> dict[str, str]:
     raise AssertionError(f"EXECUTION_REGISTRY not found in {registry_path}")
 
 
-def _count_jobs_stdlib(repo_root: Path) -> tuple[int, int]:
+def _grid_path(repo_root: Path, grid_name: str) -> Path:
+    assert Path(grid_name).name == grid_name and grid_name.endswith(".json"), (
+        "Pass the grid filename under configs/ without a directory"
+    )
+    return repo_root / "configs" / grid_name
+
+
+def _count_jobs_stdlib(repo_root: Path, grid_name: str = DEFAULT_GRID) -> tuple[int, int]:
     """Compute (cpu_count, gpu_count) using stdlib only so login-node submit.sh needs no venv."""
-    grid = json.loads((repo_root / "configs/grid_sweep_all.json").read_text(encoding="utf-8"))
+    grid = json.loads(_grid_path(repo_root, grid_name).read_text(encoding="utf-8"))
     assert grid["time_limit"] == EXPECTED_TIME_LIMIT_S, (
         f"Expected 1h ({EXPECTED_TIME_LIMIT_S}s) time_limit, got {grid['time_limit']}"
     )
     entries = _load_roster_entries(repo_root, grid)
     model_cells = grid["model_cells"] if "model_cells" in grid else {}
     registry_devices = _registry_devices_stdlib(repo_root)
-    cv_folds = int(grid["cv_folds"])
 
     cpu_count = 0
     gpu_count = 0
@@ -125,7 +137,7 @@ def _count_jobs_stdlib(repo_root: Path) -> tuple[int, int]:
                 continue
             base_key = entry["base_model"] if "base_model" in entry else key
             device = entry["device"] if "device" in entry else registry_devices[base_key]
-            n_shards = len(_job_shards(key, device, n_train, cv_folds))
+            n_shards = len(_job_shards(key, n_train, grid))
             if device == "cpu":
                 cpu_count += n_shards
             else:
@@ -156,6 +168,7 @@ def build_plan(
     run_root: Path,
     venv_root: Path | None = None,
     repo_root: Path | None = None,
+    grid_name: str = DEFAULT_GRID,
 ) -> dict:
     """Write all 28 cell configs and ``control/jobs.json`` for a clean-slate v3.0 run."""
     # Delayed imports so --count-only works on a login node with stdlib Python only.
@@ -182,7 +195,7 @@ def build_plan(
     cache_dir.mkdir(parents=True, exist_ok=True)
     control_dir.mkdir(parents=True, exist_ok=True)
 
-    grid_path = repo / "configs/grid_sweep_all.json"
+    grid_path = _grid_path(repo, grid_name)
     grid = json.loads(grid_path.read_text(encoding="utf-8"))
     assert grid["time_limit"] == EXPECTED_TIME_LIMIT_S, (
         f"Expected 1h ({EXPECTED_TIME_LIMIT_S}s) time_limit, got {grid['time_limit']}"
@@ -254,9 +267,7 @@ def build_plan(
                 if key == "DUMMY":
                     # DUMMY is pre-populated across all 28 cells in the prepare stage.
                     continue
-                for seed_index, num_shards, shard_index in _job_shards(
-                    key, device, n_train, cv_folds
-                ):
+                for seed_index, num_shards, shard_index in _job_shards(key, n_train, grid):
                     if key == "AUTOGLUON" or n_train is None or n_train >= 500:
                         folds_per_task = cv_folds if seed_index is None else 1
                         worst_case_splits = folds_per_task * math.ceil(n_cell_datasets / num_shards)
@@ -291,6 +302,7 @@ def build_plan(
 
     plan = {
         "schema_version": 3,
+        "grid": grid_name,
         "repo_root": str(repo),
         "run_root": str(root),
         "venv_root": str(venvs),
@@ -311,6 +323,7 @@ def build_plan(
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Build clean-slate TCML v3.0 job plan.")
     parser.add_argument("--repo-root", default=None, help="Repository checkout root.")
+    parser.add_argument("--grid", default=DEFAULT_GRID, help="Grid filename under configs/.")
     parser.add_argument("--run-root", default=None, help="Fresh run root directory.")
     parser.add_argument(
         "--venv-root", default=None, help="Fresh venv root (default: <run-root>/.venvs)."
@@ -323,7 +336,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     repo = _repo_root(args.repo_root)
     if args.count_only:
-        cpu_count, gpu_count = _count_jobs_stdlib(repo)
+        cpu_count, gpu_count = _count_jobs_stdlib(repo, args.grid)
         print(f"{cpu_count} {gpu_count}")
         return
     assert args.run_root, "--run-root is required unless --count-only is passed"
@@ -331,6 +344,7 @@ def main(argv: list[str] | None = None) -> None:
         run_root=Path(args.run_root),
         venv_root=Path(args.venv_root) if args.venv_root else None,
         repo_root=repo,
+        grid_name=args.grid,
     )
     print(
         f"Planned {len(plan['cells'])} cells, {len(plan['cpu_jobs'])} CPU jobs, "

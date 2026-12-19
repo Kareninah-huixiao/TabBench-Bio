@@ -2,9 +2,8 @@
 
 The loader fetches the original TDC tables from their stable Harvard Dataverse
 file records and converts SMILES into 2,048-bit ECFP4 fingerprints.  Molecules are
-canonicalised before exact-structure deduplication.  Bemis--Murcko scaffolds are
-returned as groups, preventing the same structural family from crossing benchmark
-folds.
+canonicalised before exact-structure deduplication.  Bemis--Murcko scaffolds
+linked by identical fingerprints stay in the same fold.
 
 Only the endpoints in :data:`ENDPOINTS` are accepted.  This is deliberate: a
 published benchmark needs frozen file identities and task semantics rather than a
@@ -13,13 +12,17 @@ moving catalogue or heuristic target selection.
 
 from __future__ import annotations
 
+from importlib.metadata import version
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 import numpy as np
 import pandas as pd
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 
+from tabbench_bio.bio.adapter import cap_features
 from tabbench_bio.bio.cache import default_bio_cache_dir
 from tabbench_bio.bio.loaders.base import BioRawDataset
 from tabbench_bio.io_utils import download_file
@@ -100,7 +103,7 @@ def prepare_tdc_table(
     bio_id: str,
     problem_type: str,
 ) -> tuple[pd.DataFrame, pd.Series, pd.Series, dict]:
-    """Validate, canonicalise, deduplicate, fingerprint, and group a TDC table."""
+    """Return canonical parent fingerprints, targets and initial scaffold groups."""
     smiles_column = "Drug" if "Drug" in table.columns else "X" if "X" in table.columns else None
     missing = ({"Y"} - set(table.columns)) | ({"Drug or X"} if smiles_column is None else set())
     if missing:
@@ -185,6 +188,45 @@ def prepare_tdc_table(
     return X, y, groups, metadata
 
 
+def scaffold_input_groups(
+    X: pd.DataFrame, scaffolds: pd.Series, *, protect_tdc_caps: bool = False
+) -> tuple[pd.Series, dict]:
+    """Join scaffold families transitively when they share a fingerprint vector."""
+    assert len(X) == len(scaffolds) and not scaffolds.isna().any()
+    values = X.to_numpy(dtype=np.uint8)
+    assert np.isin(X.to_numpy(), [0, 1]).all()
+    scaffold_codes, scaffold_names = pd.factorize(scaffolds, sort=True)
+    fingerprints, input_codes = np.unique(np.packbits(values, axis=1), axis=0, return_inverse=True)
+    n_rows, n_scaffolds = len(X), len(scaffold_names)
+    links = [n_rows + scaffold_codes, n_rows + n_scaffolds + input_codes]
+    grouping = "Connected components of Bemis-Murcko scaffolds and identical 2048-bit inputs"
+    if protect_tdc_caps:
+        # A match after dropping 48 bits can cross folds even when full vectors differ.
+        # Link each row to the first identical row under each of the five grid masks.
+        assert X.shape[1] == FINGERPRINT_BITS
+        for fold in range(5):
+            capped = cap_features(X, max_features=2000, random_state=fold)
+            bits = np.packbits(capped.to_numpy(dtype=np.uint8), axis=1)
+            _, first, codes = np.unique(bits, axis=0, return_index=True, return_inverse=True)
+            links.append(first[codes])
+        grouping += " and identical inputs under any of the five 2000-feature grid masks"
+    rows = np.tile(np.arange(n_rows), len(links))
+    columns = np.concatenate(links)
+    size = n_rows + n_scaffolds + len(fingerprints)
+    graph = coo_matrix((np.ones(len(rows)), (rows, columns)), shape=(size, size)).tocsr()
+    _, labels = connected_components(graph, directed=False)
+    groups = pd.Series(
+        [f"molecular_component:{label}" for label in labels[:n_rows]],
+        name="scaffold_input_component",
+    )
+    return groups, {
+        "independence_groups": int(groups.nunique()),
+        "unique_fingerprints": len(fingerprints),
+        "duplicate_fingerprint_rows": n_rows - len(fingerprints),
+        "grouping": grouping,
+    }
+
+
 class TdcLoader:
     """Fetch and prepare a frozen TDC molecular endpoint."""
 
@@ -215,14 +257,18 @@ class TdcLoader:
             timeout=180,
         )
         table = pd.read_csv(path, sep="\t")
-        X, y, groups, metadata = prepare_tdc_table(
+        X, y, scaffolds, metadata = prepare_tdc_table(
             table,
             bio_id=spec.bio_id,
             problem_type=problem_type,
         )
+        groups, grouping = scaffold_input_groups(X, scaffolds, protect_tdc_caps=True)
+        metadata.update(grouping)
         metadata.update(
             {
                 "endpoint": endpoint_name,
+                "rdkit_version": version("rdkit"),
+                "numpy_version": np.__version__,
                 "download_url": spec.download_url,
                 "source_sha256": spec.download_sha256,
             }
