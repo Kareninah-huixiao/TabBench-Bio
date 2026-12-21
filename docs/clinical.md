@@ -1,15 +1,15 @@
 # Clinical extension
 
-Seven classification tasks and two regression tasks contribute 6,484 rows to the registry. A row is an
+Seven classification tasks and three regression tasks contribute 6,986 rows to the registry. A row is an
 eligible observation in one task. The total makes no claim about unique people
 across studies. Each task has one original modality and a second label,
 **Clinical**. Use `--include-data-type Clinical` with `tabbench-bio run` to select
-all nine or `--exclude-data-type Clinical` to omit them. Explicit dataset lists
+all ten or `--exclude-data-type Clinical` to omit them. Explicit dataset lists
 still constrain the selection.
 
 Excluding Clinical leaves 45 tasks. [AML-Cytarabine](#ex-vivo-cytarabine-sensitivity)
 retains its Gene Expression modality and measures drug sensitivity ex vivo. See the
-[complete roster](datasets.md) for all 54 tasks and their split units.
+[complete roster](datasets.md) for all 55 tasks and their split units.
 We retired `MGYS00005380` because
 all 250 distinct samples from its 63 participants also occur in `MGYS00001056`.
 The retained task covers three body sites. To replay the original 46 datasets,
@@ -23,7 +23,7 @@ The site groups some types under a broader display name. For example, the CLI fi
 The dashboard also includes fingerprint datasets in that category.
 
 The clinical sampling retries and training-constant filter apply only to the
-cohort loaders. Including all 54 tasks changes the pool for aggregate rankings
+cohort loaders. Including all 55 tasks changes the pool for aggregate rankings
 even when every original fold score is identical. Compare the same roster for
 overall or per-modality Elo. Match hardware, thread counts and software
 versions as well. A tied nearest-neighbour distance, for example, can change
@@ -54,6 +54,7 @@ row once. A fixed training budget can exclude folds with too few training rows.
 | `Clinical-GAinS-SRS1` | Other | 477 × 2,760 | SRS1 versus other sepsis endotypes, using day-one plasma proteins (271) | Block of assay plates |
 | `Clinical-ICC-OS18m` | Other | 270 × 7,211 | Overall survival in months, capped at 18, from resected intrahepatic cholangiocarcinoma tumour proteomes | FU-ICC plex block or centre |
 | `AML-Cytarabine` | Gene expression | 380 × 19,721 | Ex vivo cytarabine sensitivity of patient specimens, measured as bounded log10 IC50 in µM | Beat AML sequencing wave or FIMM library protocol |
+| `Clinical-GBM-OS24m` | Gene expression | 502 × 18,767 | Overall survival in months, capped at 24, from primary glioblastoma tumour RNA | TCGA tissue source group, CPTAC or CGGA sequencing cohort |
 
 The first five tasks measure transfer between studies or hospitals. CheckMate
 holds out inferred centres within one trial. GAinS tests technical variation
@@ -292,15 +293,62 @@ exposure. Patient response to treatment is outside its scope.
   Beat AML within each specimen. Use percentile ranks with average ties.
   No curve, specimen metadata or identifiers enter the predictors.
 
-Both regressions support 200 training observations in every outer fold.
-The smallest training sets have 201 ICC and 240 AML rows.
+### Glioblastoma
+
+The [GBM loader](../src/tabbench_bio/bio/loaders/clinical/gbm.py) uses one
+primary tumour RNA profile per adult with a historical diagnosis of
+glioblastoma. The five folds hold out the following groups in order.
+
+| Held-out group | Patients | At the 24-month cap |
+| --- | ---: | ---: |
+| [CPTAC-3](https://portal.gdc.cancer.gov/projects/CPTAC-3) | 135 | 40 |
+| [CGGA mRNAseq_693](https://www.cgga.org.cn/download.jsp) | 123 | 39 |
+| [TCGA-GBM](https://portal.gdc.cancer.gov/projects/TCGA-GBM) other sites | 84 | 18 |
+| TCGA-GBM Henry Ford (tissue source 06) | 83 | 20 |
+| [CGGA mRNAseq_325](https://www.cgga.org.cn/download.jsp) | 77 | 21 |
+
+Both TCGA groups use sequencing centre 41. Their split tests transfer across
+tissue sources. The two CGGA groups come from the same research network.
+Case mix, library preparation and gene annotation differ across cohorts.
+
+- **Endpoint.** Use the recorded survival interval in days, capped at 730
+  and multiplied by 24/730. Keep deaths with a positive time and survivors
+  followed for at least 730 days. Exclude conflicting GDC records with a
+  follow-up later than death. GDC measures time from diagnosis. CGGA does
+  not specify whether day zero is surgery or diagnosis. The target reaches
+  the cap in 138 of 502 patients.
+- **GDC.** Require a primary tumour and exclude known procurement dates
+  more than 30 days either side of diagnosis. TCGA lacks these dates.
+  Require no prior treatment on the TCGA primary diagnosis and check approved
+  annotations for reclassification, secondary disease, disqualifying treatment
+  and sample quality. Exclude RNA flagged as adjacent normal tissue even
+  when its sample barcode indicates primary tumour. Exclude CPTAC cases
+  that failed the published
+  [pathology review](https://www.cbioportal.org/study/summary?id=gbm_cptac_2021).
+  Of 135 retained CPTAC cases, 77 passed that review and 58 lack a review
+  result in this release. Prior treatment data cover only part of the cohort.
+  For two patients, GDC records death 31 days earlier than cBioPortal.
+  We use GDC for all CPTAC survival intervals and cBioPortal for pathology.
+- **CGGA.** Require primary grade IV GBM and exclude recorded 1p/19q
+  codeletions. This additional filter is specific to CGGA. Its two cohorts
+  include 27 IDH-mutant cases, so the historical diagnoses cover a broader
+  population than contemporary IDH-wildtype GBM.
+- **Features.** Resolve [CGGA](https://www.cgga.org.cn/about.jsp) gene
+  symbols using [GENCODE v19](https://www.gencodegenes.org/human/release_19.html).
+  Match unversioned Ensembl IDs to [GDC STAR counts](https://docs.gdc.cancer.gov/Data/Bioinformatics_Pipelines/Expression_mRNA_Pipeline/)
+  from GENCODE v36. Retain shared protein-coding genes with unambiguous
+  symbols, use unstranded counts and apply log1p to counts per million
+  within each specimen.
+
+All three regressions support 200 training observations in every outer fold.
+The smallest training sets have 201 ICC, 240 AML and 367 GBM rows.
 
 ## Reproducing the checks
 
 Install the checkout and pytest with Python 3.13. The ordinary test suite uses
 small offline fixtures. For source verification set `TABBENCH_CLINICAL_CACHE`
 to a writable **bio** cache directory. An empty directory triggers a multi-GB
-build and many individual PDAC requests. A warm directory reuses the assembled
+build and many individual PDAC and GBM requests. A warm directory reuses the assembled
 tables. Keep this cache private.
 
 ```bash
@@ -309,12 +357,13 @@ TABBENCH_CLINICAL_CACHE="$PWD/.cache/bio" python -m pytest -q tests/bio/test_cli
 ```
 
 [The registry](../src/tabbench_bio/bio/data/bio_datasets.json) supplies source
-URLs, citations, terms and SHA-256 digests. The PDAC loader also pins normalized
-GDC and ICGC manifests and verifies individual file checksums. It retains
-verified manifests in the private source cache for offline reassembly. Fresh
+URLs, citations, terms and SHA-256 digests. The PDAC and GBM loaders also pin
+GDC manifests and verify individual file checksums. PDAC also pins the ICGC
+manifests. Both loaders retain verified manifests in the private source
+cache for offline reassembly. Fresh
 builds still depend on the live APIs, including cBioPortal and Metabolomics
 Workbench. A changed release or response format can prevent a cold build.
-Keep the verified raw cache for reproducibility. All nine recipes disable
+Keep the verified raw cache for reproducibility. All ten recipes disable
 redistribution of source data.
 
 Rebuild any cached breast task that used I-SPY or CheckMate task that used
@@ -345,7 +394,7 @@ At the 2,000-feature cap and 20 training rows, the seven classification tasks
 contributed 105 classification scores across DUMMY, LR and LR-TUNED.
 The three models agreed on the held-out target digest for every fold.
 All 35 tuning runs used grouped validation and completed the seven-candidate
-grid. A separate local check of the two regressions completed all 60 fits
+grid. A separate local check of ICC and AML completed all 60 fits
 across these three models, five folds and two settings (2,000 features at
 20 rows and up to 10,000 features at 200 rows).
 
@@ -362,6 +411,12 @@ all seven tuning candidates in double precision selected the same penalty
 in all ten folds. The largest absolute change in a tuned test prediction
 was below 0.000006 in the respective target units. Repeating the original
 run also reproduced all 30 prediction digests.
+
+The same two settings on GBM produced 30 successful fits. All three models
+used identical test targets in each fold at both settings. With 200 training
+rows and 10,000 genes, mean fold RMSE was 8.07 months for DUMMY, 8.45 for
+LR and 7.84 for LR-TUNED. LR-TUNED beat DUMMY in four folds. On CPTAC its
+error was 8.35 months versus 8.23 for DUMMY.
 
 ## Replay of the original 46 datasets
 

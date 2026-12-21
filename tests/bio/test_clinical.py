@@ -63,23 +63,28 @@ EXPECTED = {
         19721,
         "9deefab27a52db1b60a723e7405cc9e5461f2473b9b07d18c9794a490e475f7b",
     ),
+    "Clinical-GBM-OS24m": (
+        502,
+        18767,
+        "7da704dadfbd126cc331f8d886f6e684c445a329c4a886bd6f0a2d710ea33d8f",
+    ),
 }
 
 
 def test_remaining_original_datasets_keep_their_order_and_cache_identities():
-    # All 52 existing tasks, including the corrected TDC split identities.
+    # All 54 existing tasks, including the corrected TDC split identities.
     # Include task order, raw cache and TCGA alignment identities.
     roster = [
         [
             (name, spec_fingerprint(get_spec(name)), sample_order_fingerprint(name))
             for name in resolve_dataset_names(None, task)
-            if name not in {"Clinical-ICC-OS18m", "AML-Cytarabine"}
+            if name != "Clinical-GBM-OS24m"
         ]
         for task in ("classification", "regression")
     ]
-    assert [len(names) for names in roster] == [39, 13]
+    assert [len(names) for names in roster] == [39, 15]
     assert hashlib.sha256(json.dumps(roster).encode()).hexdigest() == (
-        "76395a513f4ce9e5a20d165f0d357f23e02aa0c1563527d97d9d97a342cbc4ea"
+        "301794629b75ce12a852341d4031291d7430a42be8ab91912adb1e99015dfbc4"
     )
 
 
@@ -93,6 +98,7 @@ def test_clinical_roster_is_a_second_modality_without_new_primary_categories():
     assert {s.bio_id for s in specs if not s.is_classification} == {
         "Clinical-ICC-OS18m",
         "AML-Cytarabine",
+        "Clinical-GBM-OS24m",
     }
     assert {s.fetch_id for s in specs} == RECIPES.keys()
     cfg = {
@@ -100,7 +106,7 @@ def test_clinical_roster_is_a_second_modality_without_new_primary_categories():
         "datasets_regression": [s.bio_id for s in specs if not s.is_classification],
     }
     rows = dataset_metadata({"grid": cfg})
-    assert len(rows) == len(specs) == 9
+    assert len(rows) == len(specs) == 10
     sources = {r["dataset_id"]: r["source_links"] for r in rows if "source_links" in r}
     assert set(sources) == {
         "Clinical-Breast-pCR",
@@ -109,10 +115,13 @@ def test_clinical_roster_is_a_second_modality_without_new_primary_categories():
         "Clinical-PDAC-OS1y",
         "Clinical-ICC-OS18m",
         "AML-Cytarabine",
+        "Clinical-GBM-OS24m",
     }
     for name, links in sources.items():
         spec = get_spec(name)
         expected_sources = 2 if spec.fetch_id in {"icc", "aml"} else 5
+        if spec.fetch_id == "gbm":
+            expected_sources = 4
         assert len(set(links.values())) == len(links) == expected_sources
         if name == "Clinical-CRC":
             assert all(url.endswith(f"/bioproject/{acc}") for acc, url in links.items())
@@ -486,7 +495,7 @@ def test_clinical_release(name):
         assert np.isfinite(ranks).all()
         # Accumulate all 12,502 float32 ranks in double precision.
         np.testing.assert_allclose(ranks.mean(axis=1, dtype=np.float64), (p + 1) / (2 * p))
-    if spec.fetch_id in {"fibrosis", "pdac", "breast_pcr"}:
+    if spec.fetch_id in {"fibrosis", "pdac", "breast_pcr", "gbm"}:
         # A screen for near-identical tissue profiles, not an identity guarantee.
         between = raw.groups.to_numpy()[:, None] != raw.groups.to_numpy()
         assert np.corrcoef(raw.X.fillna(0).to_numpy())[between].max() < 0.99
@@ -500,6 +509,17 @@ def test_clinical_release(name):
         assert hashlib.sha256(csv.encode()).hexdigest() == labels
         if spec.fetch_id == "icc":
             assert raw.y.between(0, 18, inclusive="right").all() and raw.y.eq(18).sum() == 195
+        elif spec.fetch_id == "gbm":
+            assert raw.y.between(0, 24, inclusive="right").all() and raw.y.eq(24).sum() == 138
+            assert raw.X.columns.str.fullmatch(r"ENSG\d+").all()
+            assert raw.X.notna().all().all()
+            assert raw.groups.value_counts().to_dict() == {
+                "CGGA-325": 77,
+                "CGGA-693": 123,
+                "CPTAC": 135,
+                "TCGA-Henry-Ford": 83,
+                "TCGA-other": 84,
+            }
         else:
             assert raw.y.between(np.log10(0.0137), 1).all()
             assert (np.isclose(raw.y, 1) | np.isclose(raw.y, np.log10(0.0137))).sum() == 62

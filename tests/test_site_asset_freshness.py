@@ -39,6 +39,7 @@ def test_dataset_sources_show_repositories_and_keep_accessions_on_details():
             "GEO-GSE40279-Methylation-Age",
             "Clinical-ICC-OS18m",
             "AML-Cytarabine",
+            "Clinical-GBM-OS24m",
         ],
     }
     rows = dashboard.dataset_metadata({"grid": cfg})
@@ -49,6 +50,9 @@ def test_dataset_sources_show_repositories_and_keep_accessions_on_details():
             assert repositories == {"PRIDE": row["source_url"]}
         elif row["dataset_id"] == "Clinical-PDAC-OS1y":
             assert set(repositories) == {"TCGA", "CPTAC", "ICGC", "GEO"}
+        elif row["dataset_id"] == "Clinical-GBM-OS24m":
+            assert set(repositories) == {"TCGA", "CPTAC", "CGGA", "cBioPortal"}
+            assert set(repositories.values()) == set(row["source_links"].values())
         elif row["dataset_id"] == "Clinical-CRC":
             assert repositories == {"BioProject": row["source_url"]}
             assert set(re.findall(r"PRJ\w+", row["source_url"])) == set(row["source_links"])

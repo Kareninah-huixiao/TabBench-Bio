@@ -46,9 +46,8 @@ def spec_fingerprint(spec: BioDatasetSpec) -> str:
     if spec.source == "tdc":
         payload["grouping"] = "scaffold-input-components-v1"
     if spec.source == "clinical":
-        # Also covers cohort selection, the dynamic PDAC manifests and train-only
-        # constant filtering. Do not invalidate published nonclinical caches.
-        payload["clinical_version"] = 2
+        # GBM v3 excludes an adjacent-normal RNA analyte from the pilot cohort.
+        payload["clinical_version"] = 3 if spec.fetch_id == "gbm" else 2
     if spec.source == "mgnify":
         payload.update(grouping_version=GROUPING_VERSION, grouping_sha256=grouping_digest())
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)

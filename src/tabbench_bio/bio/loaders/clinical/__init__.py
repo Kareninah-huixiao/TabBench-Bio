@@ -15,6 +15,7 @@ from tabbench_bio.io_utils import download_file
 from .aml import aml
 from .breast import breast_pcr
 from .ehr import eicu
+from .gbm import gbm_survival
 from .icc import icc
 from .molecular import checkmate, crc, gains
 from .pdac import pdac
@@ -31,6 +32,7 @@ RECIPES = {
     "breast_pcr": (breast_pcr, "pcr", "binary", "study"),
     "icc": (icc, "survival_18m", "regression", "batch_block"),
     "aml": (aml, "log10_ic50_bounded", "regression", "sequencing_batch"),
+    "gbm": (gbm_survival, "survival_24m", "regression", "cohort"),
 }
 
 

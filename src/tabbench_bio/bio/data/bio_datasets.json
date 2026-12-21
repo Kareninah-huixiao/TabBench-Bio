@@ -1252,5 +1252,61 @@
         "algorithm": "sha256"
       }
     }
+  },
+  {
+    "bio_id": "Clinical-GBM-OS24m",
+    "display_name": "Glioblastoma survival capped at 24 months",
+    "source": "clinical",
+    "fetch_id": "gbm",
+    "source_url": "https://portal.gdc.cancer.gov/projects/TCGA-GBM",
+    "source_links": {
+      "TCGA-GBM": "https://portal.gdc.cancer.gov/projects/TCGA-GBM",
+      "CPTAC-3": "https://portal.gdc.cancer.gov/projects/CPTAC-3",
+      "CGGA": "https://www.cgga.org.cn/download.jsp",
+      "cBioPortal": "https://www.cbioportal.org/study/summary?id=gbm_cptac_2021"
+    },
+    "citation": "TCGA-GBM (Brennan et al., 2013) and CPTAC-3 via GDC, Wang et al. (2021) pathology review via cBioPortal, CGGA mRNAseq_325 and mRNAseq_693 (Zhao et al., 2021), GENCODE releases 19 and 36.",
+    "data_type": "Gene Expression",
+    "clinical": true,
+    "target": "survival_24m",
+    "problem_type": "regression",
+    "group_column": "cohort",
+    "enabled": true,
+    "redistributable": false,
+    "license": "GDC, CGGA, cBioPortal and GENCODE source terms",
+    "description": "Predict overall survival in months, capped at 24 months, from primary tumour RNA in adults with a historical diagnosis of glioblastoma. Hold out each of two TCGA tissue-source groups, CPTAC and two CGGA sequencing cohorts in turn.",
+    "notes": "Exclude patients censored before day 730. GDC measures time from diagnosis. CGGA reports survival in days without specifying surgery versus diagnosis as day zero. Both TCGA groups share sequencing centre 41. Molecular classification, pathology review coverage and library protocols differ across cohorts.",
+    "download_files": {
+      "clinical-325.zip": {
+        "url": "https://www.cgga.org.cn/download/20200506/CGGA.mRNAseq_325_clinical.20200506.txt.zip",
+        "checksum": "e8c00648666bb97ab3d68132970590b0f6713951c3b849ed83f13d421037e28e",
+        "algorithm": "sha256"
+      },
+      "clinical-693.zip": {
+        "url": "https://www.cgga.org.cn/download/20200506/CGGA.mRNAseq_693_clinical.20200506.txt.zip",
+        "checksum": "4a587a484f2560232a887def1a99f908a7067ba300bf01a21b3cc65748e40268",
+        "algorithm": "sha256"
+      },
+      "counts-325.zip": {
+        "url": "https://www.cgga.org.cn/download/20220620/CGGA.mRNAseq_325.Read_Counts-genes.20220620.txt.zip",
+        "checksum": "f4231311d48cc55ee0f46a109f2c21320391e63e0ea4d5cf9a3de03c56f27904",
+        "algorithm": "sha256"
+      },
+      "counts-693.zip": {
+        "url": "https://www.cgga.org.cn/download/20220620/CGGA.mRNAseq_693.Read_Counts-genes.20220620.txt.zip",
+        "checksum": "54ffe96ff9ccaca4214113a1dee80208b001a9e51d4b2f73f844b48af5d2e1b5",
+        "algorithm": "sha256"
+      },
+      "gencode.v19.annotation.gtf.gz": {
+        "url": "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_19/gencode.v19.annotation.gtf.gz",
+        "checksum": "9909e8123a40eca090c3f8e501633f7cc65cd6c4adb83b95009745eca3564d70",
+        "algorithm": "sha256"
+      },
+      "pathology.txt": {
+        "url": "https://media.githubusercontent.com/media/cBioPortal/datahub/17b5888e6cbba90af0ecb24817615a74a810dcf0/public/gbm_cptac_2021/data_clinical_patient.txt",
+        "checksum": "8153cf95a47a7539761b3165887cd656d27d742d141f74206286bc4e37c0f07d",
+        "algorithm": "sha256"
+      }
+    }
   }
 ]
