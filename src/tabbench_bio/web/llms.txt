@@ -2,39 +2,32 @@
 
 > TabBench-Bio is a living benchmark for tabular learning in high-dimensional biomedical regimes. It compares classical models, neural networks, AutoML, and tabular foundation models across controlled feature and sample budgets.
 
-Use the pages below for context and the canonical SQLite database for exact, structured results. Rankings are operating-point dependent and descriptive rather than universal. The website opens in Strict (primary) mode by default, matching the paper's primary analysis and using nominal-cell results without substitution. Dashboard and leaderboard top-level rankings follow this Strict default. Adaptive sensitivity results may reuse a verified smaller training-sample cell after a memory failure and are not measurements at the requested larger sample size. All explicit analysis_views remain available. Tuned failures use their declared untuned parent at the same cell, dataset and fold; other failures use the constant predictor. A failure without its required source result stays missing. The Failures-omitted view drops failed runs instead of imputing them, which removes a model from those targets, so its ranking is computed on differing target pools and reads as an optimistic bound. Dataset-specific score exports use Strict results.
+Use the pages below for context and the canonical SQLite database for exact, structured results. Rankings are operating-point dependent and descriptive rather than universal. The website opens in Strict (primary) mode by default, matching the paper's primary analysis and using nominal-cell results without substitution. Dashboard JSON includes analysis_views.strict (primary). Its analysis_view_files map links separate Adaptive and Failures-omitted JSON files, loaded on demand. Leaderboard JSON top-level rankings follow the Strict default. Adaptive sensitivity results may reuse a verified smaller training-sample cell after a memory failure and are not measurements at the requested larger sample size. All explicit analysis_views remain available. All failed fits, including tuned models, use the constant predictor at the same cell, dataset and fold. A failure without its required source result stays missing. The Failures-omitted view drops failed runs instead of imputing them, which removes a model from those targets, so its ranking is computed on differing target pools and reads as an optimistic bound. Dataset-specific score exports use Strict results.
 
 ## Results
 
-- Generated from the result bundle at 2026-09-30T06:57:34.107402+00:00.
-- 43 registered datasets: 30 classification, 13 regression.
-- Dataset modalities: DNA methylation: 4, GLM/PLM Embeddings: 4, Gene expression: 11, Genomic prediction: 4, Metagenomics: 10, Molecular properties: 8, Other: 2.
-- 25 configured model configurations; 27 currently represented in aggregate results.
-- 28 feature-by-sample operating points currently have aggregate metrics.
-- 6,020 configured dataset-cell-fold evaluation points per model.
-- Run monitoring has recorded 156,950 of 156,950 planned units (100.0%): 111,475 pass, 35,817 design skip, and 9,658 fail.
+- Generated from the result bundle at 2026-12-22T08:52:00.006626+00:00.
+- 55 registered datasets: 39 classification, 16 regression.
+- Dataset modalities: Clinical: 10, DNA methylation: 4, GLM/PLM Embeddings: 4, Gene expression: 16, Genomic prediction: 4, Metagenomics: 10, Molecular properties: 11, Other: 6.
+- 30 configured model configurations; 32 currently represented in aggregate results.
+- 28 of 28 feature-by-sample operating points currently have Strict Elo ratings.
+- 7,700 configured dataset-cell-fold evaluation points per model.
 
 ## Current reference results
 
 The predeclared reference operating point is p=10,000, n=100. Bradley–Terry Elo combines the classification and regression target comparisons at this cell and anchors Random Forest at 1,000. Target-bootstrap intervals quantify ranking uncertainty.
 
-1. TabPFN 3.5: Elo 1,208 (95% CI 1,158–1,255; 42 targets)
-2. RealTabPFN 2.5: Elo 1,158 (95% CI 1,102–1,215; 42 targets)
-3. TabPFN 3: Elo 1,075 (95% CI 1,021–1,126; 42 targets)
-4. Logistic Regression: Elo 1,068 (95% CI 998–1,132; 42 targets)
-5. Logistic Regression (tuned): Elo 1,065 (95% CI 1,004–1,127; 42 targets)
+1. Causilo 1.5: Elo 1,227 (95% CI 1,157–1,299; 53 targets)
+2. TabSil 1.5: Elo 1,222 (95% CI 1,164–1,284; 53 targets)
+3. Kumo Tabular (L): Elo 1,220 (95% CI 1,161–1,279; 53 targets)
+4. TabPFN 4 (API): Elo 1,219 (95% CI 1,165–1,278; 53 targets)
+5. Lattice: Elo 1,211 (95% CI 1,160–1,264; 53 targets)
 
 The leading intervals overlap, so the displayed order should not be interpreted as a statistically resolved universal ranking. Use the interactive controls or canonical database for other operating points.
 
 ## Evaluated models
 
-AutoGluon, CatBoost, Causilo, Constant, Extra Trees, Extra Trees (tuned), KNN, LightGBM, Logistic Regression, Logistic Regression (tuned), MITRA, MLP, Random Forest, Random Forest (tuned), RealMLP, RealTabPFN 2.5, RealTabPFN v2, TabDPT, TabFM, TabICL, TabM, TabPFN 3, TabPFN 3.5, TabPFN Wide (8k), TabPFN-Wide (3e), XGBoost, XGBoost (tuned).
-
-## Training-data overlap
-
-- † TabDPT: Part of the benchmark training data was used in the training process of this model.
-
-These models remain in the benchmark results but are excluded from the Reference leaders podium and social card.
+AutoGluon, Causilo 1.5, Constant, Extra Trees, Extra Trees (tuned), FTFM-1, FirePFN, GeneICL, KNN, Kumo Tabular (L), Kumo Tabular (M), Lattice, LightPFN 1.5.1, LightPFN 2, Logistic Regression, Logistic Regression (tuned), MLP, MLP (tuned), Random Forest, Random Forest (tuned), RealMLP, Seldon, Seldon-Mini, TabM, TabOmics (8e), TabPFN 3.5, TabPFN 4 (API), TabPFN-Wide (3e), TabSil 1.5, XGBoost, XGBoost (tuned), iLTM.
 
 ## Tuned models and chart interpretation
 
@@ -53,17 +46,18 @@ Download the Markdown file directly; no repository clone is needed.
 ## Primary pages
 
 - [Benchmark and interactive results](https://tabbench-bio.eu/)
-- [Dataset registry](https://tabbench-bio.eu/datasets.html)
+- [Dataset registry](https://tabbench-bio.eu/datasets/)
+- [Model registry](https://tabbench-bio.eu/models/)
 - [Artifact browser](https://tabbench-bio.eu/artifacts.html)
 - [ICLR 2027 paper](https://openreview.net/forum?id=DsF9dWgvpF)
 
 ## Machine-readable data
 
-- [Dashboard JSON](https://tabbench-bio.eu/data/dashboard.json): modality-specific rankings, costs, coverage, analysis views and model flags.
+- [Dashboard JSON](https://tabbench-bio.eu/data/dashboard.json): modality-specific rankings, costs, coverage, analysis views and model flags. In schema 12, the largest tables use `columns` and `rows` arrays; pair each column name with the value at the same index in a row. Display measurements use six significant digits; model metadata (including tuning grids) is stored once in models, keyed by model_id. Elo ratings, counts and protocol parameters remain exact.
 - [Leaderboard JSON](https://tabbench-bio.eu/data/leaderboard.json): aggregate rankings.
 - [Dataset index JSON](https://tabbench-bio.eu/data/datasets/index.json): task-specific metrics and links to per-dataset scores.
 
-- [Canonical results SQLite](https://github.com/not-a-feature/TabBench-Bio/releases/download/v0.4.0/results.sqlite): 187,757 attempts, SHA-256 `10d5b3e2b1e4c492b32e1d54a113b897fc8da04595e91db4c34f9d68b5f4ee43`
+- [Latest released results SQLite](https://github.com/not-a-feature/TabBench-Bio/releases/latest/download/results.sqlite). The website snapshot used 239,250 attempts and a database with SHA-256 `e37aea70a9adc2d05c4d86643ca832d1b5d8d9807b70da996655d974926fc24c`; the latest release may differ. Check the GitHub release asset digest before downloading.
 
 ## Citation
 
@@ -75,5 +69,6 @@ Kreuer, J., Ouaari, S., Hellmig, J., Braitinger, J., and Pfeifer, N. (2027). [Ta
 
 ## Optional
 
+- [Blog](https://tabbench-bio.eu/blog/): benchmark summaries, methodology notes, and model timelines
 - [Changelog](https://tabbench-bio.eu/changelog.html): notable benchmark and website updates
 - [GitHub repository](https://github.com/not-a-feature/TabBench-Bio): canonical source code and issue tracker
