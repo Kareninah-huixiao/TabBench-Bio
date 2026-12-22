@@ -48,7 +48,11 @@ def test_clinical_filter_is_an_overlapping_slice_across_tasks():
     _apply_run_filters(config, _args(include_data_type=["Clinical"]))
     _apply_run_filters(other, _args(exclude_data_type=["Clinical"]))
     assert len(config["datasets_classification"]) == 7
-    assert set(config["datasets_regression"]) == {"Clinical-ICC-OS18m", "AML-Cytarabine"}
+    assert set(config["datasets_regression"]) == {
+        "Clinical-ICC-OS18m",
+        "AML-Cytarabine",
+        "Clinical-GBM-OS24m",
+    }
     for task in ("classification", "regression"):
         key = f"datasets_{task}"
         assert set(config[key]).isdisjoint(other[key])
@@ -61,7 +65,7 @@ def test_clinical_filter_is_an_overlapping_slice_across_tasks():
         "Clinical-NAFLD-Fibrosis",
         "Clinical-Breast-pCR",
     }
-    assert config["datasets_regression"] == ["AML-Cytarabine"]
+    assert config["datasets_regression"] == ["AML-Cytarabine", "Clinical-GBM-OS24m"]
 
 
 def test_curated_data_type_filter_does_not_expand_to_dashboard_aliases():

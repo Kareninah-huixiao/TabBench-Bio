@@ -389,6 +389,14 @@ def add_dataset_sources(dataset: dict) -> None:
         query = urlencode({"term": term})
         dataset["source_url"] = f"https://www.ncbi.nlm.nih.gov/{database}/?{query}"
         dataset["repositories"] = {label: dataset["source_url"]}
+    elif fetch_id == "gbm":
+        links = dataset["source_links"]
+        dataset["repositories"] = {
+            "TCGA": links["TCGA-GBM"],
+            "CPTAC": links["CPTAC-3"],
+            "CGGA": links["CGGA"],
+            "cBioPortal": links["cBioPortal"],
+        }
     elif fetch_id in {"icc", "aml"}:
         dataset["repositories"] = dataset["source_links"]
     elif fetch_id == "pdac":

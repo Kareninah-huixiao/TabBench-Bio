@@ -1,6 +1,6 @@
-# How the 54 benchmark tasks are loaded and split
+# How the 55 benchmark tasks are loaded and split
 
-There are 28 binary, 11 multiclass and 15 regression tasks. **39 use explicit
+There are 28 binary, 11 multiclass and 16 regression tasks. **40 use explicit
 groups and 15 split by row.** A group can be a person, a single sample, a
 study, a technical block or a set of related molecules. The word “grouped”
 alone says little about what a score will generalise to.
@@ -52,12 +52,13 @@ files and TBB's split code.
   GroupKFold for groups. The shuffle seed is 0. Fold indices 0–4 select
   complementary partitions. The [frozen manifest](../src/tabbench_bio/split_manifest.py)
   takes precedence on replay. The 52-task manifest contains the old TDC
-  partitions and lacks ICC and AML. Freeze a new manifest for the rerun.
+  partitions and lacks ICC, AML and GBM. Start a fresh experiment to freeze
+  the 55-task roster. For replay, select the tasks in the original manifest.
 - Only training rows are subsampled. Classification preserves class quotas
   and regression takes a seeded random sample. A fixed budget above the
   available training size is skipped. TBB estimates prevalence and
   removes columns with over 50% missing values on the sampled training rows.
-  The nine cohort recipes also drop training constants. The feature cap
+  The ten cohort recipes also drop training constants. The feature cap
   samples columns by fold seed. Each model handles remaining missingness.
   [Inner validation](../src/tabbench_bio/tuning.py) respects explicit groups.
 - Tables give the **evaluated** row count and test sizes in fold order.
@@ -70,9 +71,9 @@ The [cohort loaders](../src/tabbench_bio/bio/loaders/clinical/) align source IDs
 check for exact duplicate profiles, apply a fixed permutation and strip row
 identifiers. Each fold holds out one group. For small classification samples,
 TBB can repeat a training draw to allow grouped validation with every class
-on both sides. The two regressions use the ordinary random training draw.
+on both sides. The three regressions use the ordinary random training draw.
 [Clinical methods](clinical.md) gives exclusions, assay details and sources.
-All nine tasks carry the Clinical tag.
+All ten tasks carry the Clinical tag.
 
 | Dataset | Task | Rows | Test rows in folds 0–4 | Input and target | What stays together and what to watch |
 | --- | --- | ---: | --- | --- | --- |
@@ -85,6 +86,7 @@ All nine tasks carry the Clinical tag.
 | `Clinical-GAinS-SRS1` | B | 477 | 111 / 89 / 106 / 94 / 77 | Day-one plasma proteins from PRIDE. Remove 22 contaminants, treat zeros as missing, log2 and median-centre each sample. SRS1 vs other endotypes. | 28 plates divided into five contiguous blocks in one study. Missingness alone predicts some of the label. Only 181–187 proteins survive full-fold filtering. |
 | `Clinical-ICC-OS18m` | R | 270 | 69 / 57 / 55 / 49 / 40 | Shared tumour proteins from FU-ICC, MSKCC and UKF. Overall survival capped at 18 months. | MSKCC, FU 1–7, FU 15–22, FU 8–14, UKF in fold order. Exclude 48 early censors. 195 targets equal the cap. |
 | `AML-Cytarabine` | R | 380 | 140 / 87 / 73 / 60 / 20 | Beat AML and FIMM RNA ranks within each sample. Refit bounded log10 cytarabine IC50 in µM from ex vivo measurements. | Beat waves 1+2, ScriptSeq, wave 4, wave 3, Nextera. One specimen per patient. The 20-person Nextera fold also shifts culture medium. |
+| `Clinical-GBM-OS24m` | R | 502 | 135 / 123 / 84 / 83 / 77 | Primary glioblastoma RNA, 18,767 shared coding genes. Predict overall survival capped at 24 months using each cohort's recorded interval. | CPTAC, CGGA-693, other TCGA sites, TCGA Henry Ford, CGGA-325. Both TCGA groups share a sequencing centre. [Cohort and timing details](clinical.md#glioblastoma). |
 
 ## OpenML and GEO expression arrays
 
