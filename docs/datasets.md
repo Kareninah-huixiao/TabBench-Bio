@@ -28,8 +28,8 @@ files and TBB's split code.
    sensitivity analysis giving GEMLeR one vote. The two Tox21 assays also
    draw from a common collection.
 3. **Five folds rarely mean five centres.** Several clinical tasks conflate
-   study, protocol and patient mix. Kidney rejection holds out sequencing
-   dates and cannot rule out repeat recipients. GAinS uses assay plates.
+   study, protocol and patient mix. Kidney rejection holds out plates
+   after selecting one sample per inferred recipient. GAinS uses assay plates.
    Three ICC groups share a centre. AML spans only two
    studies. For breast pCR, CRC, ICC and AML report per-fold scores alongside
    the average. Test set sizes and sources of shift vary substantially.
@@ -86,7 +86,7 @@ All twelve tasks carry the Clinical tag.
 | `Clinical-Breast-pCR` | B | 971 | 409 / 245 / 114 / 115 / 88 | Pretreatment microarrays from five GEO series. Collapse repeated profiles, median probes per gene, then rank within sample. Pathological complete response at surgery. | One series out. Remove I-SPY from the pooled series. The HER2-positive CHER-LOB trial changes both treatment and case mix. |
 | `Clinical-Breast-DM5y` | B | 895 | 182 / 334 / 117 / 107 / 155 | Tumour expression ranks from MetaGxBreast. Distant metastasis within five years. | MAINZ, VDX, TRANSBIG, UNT and NKI. Keep Oxford and Karolinska only in UNT. Exclude early censoring. |
 | `Clinical-Preterm-Birth` | B | 231 | 41 / 48 / 48 / 46 / 48 | Maternal plasma proteins from AMANHI and GAPPS. Delivery before 37 weeks. | Lusaka, Matlab, Karachi, Pemba and Sylhet. Matched sampling and weak transfer limit interpretation. |
-| `Clinical-Kidney-Rejection` | B | 309 | 54 / 76 / 75 / 31 / 73 | Blood RNA from GSE175718. Rejection on the concurrent transplant biopsy. | Four sequencing dates and one block of three later dates. Repeat biopsies may cross folds. |
+| `Clinical-Kidney-Rejection` | B | 290 | 69 / 71 / 71 / 39 / 40 | Blood RNA from GSE175718. Rejection on the concurrent transplant biopsy. | Five plate blocks with one eligible sample per inferred recipient. |
 | `Clinical-GAinS-SRS1` | B | 477 | 111 / 89 / 106 / 94 / 77 | Day-one plasma proteins from PRIDE. Remove 22 contaminants, treat zeros as missing, log2 and median-centre each sample. SRS1 vs other endotypes. | 28 plates divided into five contiguous blocks in one study. Missingness alone predicts some of the label. Only 181–187 proteins survive full-fold filtering. |
 | `Clinical-ICC-OS18m` | R | 270 | 69 / 57 / 55 / 49 / 40 | Shared tumour proteins from FU-ICC, MSKCC and UKF. Overall survival capped at 18 months. | MSKCC, FU 1–7, FU 15–22, FU 8–14, UKF in fold order. Exclude 48 early censors. 195 targets equal the cap. |
 | `AML-Cytarabine` | R | 380 | 140 / 87 / 73 / 60 / 20 | Beat AML and FIMM RNA ranks within each sample. Refit bounded log10 cytarabine IC50 in µM from ex vivo measurements. | Beat waves 1+2, ScriptSeq, wave 4, wave 3, Nextera. One specimen per patient. The 20-person Nextera fold also shifts culture medium. |

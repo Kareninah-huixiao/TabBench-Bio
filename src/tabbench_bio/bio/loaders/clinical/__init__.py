@@ -38,7 +38,7 @@ RECIPES = {
     "gbm": (gbm_survival, "survival_24m", "regression", "cohort"),
     "metastasis": (breast_metastasis, "distant_metastasis_5y", "binary", "study"),
     "preterm": (preterm_birth, "preterm", "binary", "site"),
-    "kidney": (kidney_rejection, "acute_rejection", "binary", "sequencing_block"),
+    "kidney": (kidney_rejection, "acute_rejection", "binary", "plate_block"),
 }
 
 

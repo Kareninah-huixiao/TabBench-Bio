@@ -27,7 +27,7 @@ from tabbench_bio.bio.loaders.clinical.ehr import (
     _last_labs,
     site_blocks,
 )
-from tabbench_bio.bio.loaders.clinical.kidney import _kidney_labels, _sequencing_blocks
+from tabbench_bio.bio.loaders.clinical.kidney import _kidney_labels, _one_per_patient
 from tabbench_bio.bio.loaders.clinical.metastasis import _metastasis_labels
 from tabbench_bio.bio.loaders.clinical.molecular import _checkmate_blocks, _survival
 from tabbench_bio.bio.loaders.clinical.pdac import (
@@ -57,7 +57,7 @@ EXPECTED = {
     "Clinical-NAFLD-Fibrosis": (550, 15828, [107, 151, 137, 110, 45]),
     "Clinical-Breast-DM5y": (895, 10504, 224),
     "Clinical-Preterm-Birth": (231, 1161, 113),
-    "Clinical-Kidney-Rejection": (309, 58824, 136),
+    "Clinical-Kidney-Rejection": (290, 58824, 120),
     "Clinical-GAinS-SRS1": (477, 2760, 271),
     "Clinical-Breast-pCR": (971, 12502, 222),
     # Checksums of the independently audited block and target pairs after shuffling.
@@ -83,7 +83,7 @@ EXPECTED = {
 _GROUP_LABEL_SHA256 = {
     "metastasis": "d0b2793231f159fde7b53dacd9e5201dd00f0832fe0cf99f6e67767c02800165",
     "preterm": "52d28e09a52060c98f6e7902dc92fdc147436bf7cf2b50b0d93b82003e7ae1b8",
-    "kidney": "f3a796a9a87910c60cd7da397f786e9452874ecb5ac6341c0d8e3b99f9c6c498",
+    "kidney": "7701a75dc46a6dbda0bc1b79686aa79e0a2169bc873b4f71a4aa095e03aeb6ec",
 }
 
 
@@ -252,7 +252,7 @@ def test_dryad_token_only_reaches_original_download(monkeypatch, tmp_path):
         ClinicalLoader(cache_dir=tmp_path / "empty").fetch(spec)
 
 
-def test_kidney_exclusions_and_polyoma_eligibility():
+def test_kidney_polyoma_eligibility():
     m = pd.DataFrame(
         {
             "ar": list("001101"),
@@ -262,32 +262,35 @@ def test_kidney_exclusions_and_polyoma_eligibility():
         },
         index=["a", "b", "c", "d", "GC080710_H03", "GC080711_B05"],
     )
-    assert _kidney_labels(m).to_dict() == {"a": 0, "c": 1, "d": 1}
+    assert _kidney_labels(m).to_dict() == {
+        "a": 0,
+        "c": 1,
+        "d": 1,
+        "GC080710_H03": 0,
+        "GC080711_B05": 1,
+    }
     m.loc["d", "ar"] = "0"
     with pytest.raises(AssertionError):
         _kidney_labels(m)
 
 
-def test_kidney_run_dates_override_prefix_and_do_not_depend_on_order():
-    titles = pd.Index(
-        [
-            f"GC080{prefix}_{row}0{col}"
-            for prefix in range(710, 718)
-            for row in "ABCDEFGH"
-            for col in range(1, 7)
-        ]
-    )
-    blocks = _sequencing_blocks(titles)
-    assert blocks.value_counts().to_dict() == {
-        "2019-08-30": 93,
-        "2019-10-11": 92,
-        "2019-10-16": 91,
-        "2019-10-29": 71,
-        "later": 37,
-    }
-    assert blocks["GC080710_A01"] == "2019-10-29"
-    assert blocks[["GC080710_B05", "GC080711_G02", "GC080717_F04"]].eq("later").all()
-    pd.testing.assert_series_equal(blocks, _sequencing_blocks(titles[::-1]).reindex(titles))
+def test_kidney_recipient_selection_uses_eligible_samples_and_preserves_order():
+    samples = pd.Index([f"GSM{i}" for i in range(5344633, 5345017)])
+    selected = _one_per_patient(samples)
+    assert selected.is_unique and len(selected) == 354
+    assert selected["GSM5344681"] == "D04"
+    assert selected["GSM5344651"] == "D06"
+    assert selected["GSM5344816"] == "D27"
+    assert selected["GSM5344677"] == "GSM5344677"
+    pd.testing.assert_series_equal(selected, _one_per_patient(samples[::-1])[::-1])
+    eligible = samples.drop(["GSM5344869", "GSM5344775", "GSM5344872", "GSM5344941"])
+    task = _one_per_patient(eligible)
+    assert task.loc[["GSM5344736", "GSM5344945", "GSM5344838", "GSM5344835"]].tolist() == [
+        "D01",
+        "D16",
+        "D22",
+        "D26",
+    ]
 
 
 def test_legacy_positioning_uses_primary_modality_and_a_separate_clinical_flag(tmp_path):
@@ -619,11 +622,11 @@ def test_clinical_release(name):
         assert set(raw.X.history_recorded) == set(raw.X.diagnosis_recorded) == {0, 1}
     elif spec.fetch_id == "kidney":
         assert pd.crosstab(raw.groups, raw.y).to_dict("index") == {
-            "2019-08-30": {0: 41, 1: 34},
-            "2019-10-11": {0: 37, 1: 36},
-            "2019-10-16": {0: 44, 1: 32},
-            "2019-10-29": {0: 34, 1: 20},
-            "later": {0: 17, 1: 14},
+            "710+713": {0: 41, 1: 30},
+            "711": {0: 25, 1: 14},
+            "712+715": {0: 43, 1: 28},
+            "714+716": {0: 44, 1: 25},
+            "717": {0: 17, 1: 23},
         }
         assert {"1-Mar", "2-Mar", "ar", "abmrh", "tcmr", "row", "column", "well"}.isdisjoint(raw.X)
         np.testing.assert_allclose(

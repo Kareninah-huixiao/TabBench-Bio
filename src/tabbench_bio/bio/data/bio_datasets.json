@@ -1400,12 +1400,12 @@
     "clinical": true,
     "target": "acute_rejection",
     "problem_type": "binary",
-    "group_column": "sequencing_block",
+    "group_column": "plate_block",
     "enabled": true,
     "redistributable": false,
     "license": "Public GEO deposit. No separate data licence stated.",
-    "description": "Whole-blood RNA measured at kidney transplant biopsy predicts rejection histology, including borderline changes. Folds hold out sequencing dates. Repeat recipients may cross folds.",
-    "notes": "Include ABMR histology or T cell-mediated rejection, restrict controls to polyoma-negative biopsies and exclude two unresolved count discrepancies. The split measures technical transfer. Anonymised recipient grouping is unavailable.",
+    "description": "Whole-blood RNA measured at kidney transplant biopsy predicts rejection histology, including borderline changes. Folds hold out whole plates after selecting one eligible biopsy per inferred recipient.",
+    "notes": "Include ABMR histology or T cell-mediated rejection and restrict controls to polyoma-negative biopsies. Genotype concordance suggests repeat recipients. The five plate blocks measure technical transfer.",
     "download_files": {
       "GSE175718_counts.csv.gz": {
         "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE175nnn/GSE175718/suppl/GSE175718_counts.csv.gz",

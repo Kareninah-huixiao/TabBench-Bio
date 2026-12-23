@@ -55,14 +55,14 @@ row once. A fixed training budget can exclude folds with too few training rows.
 | `Clinical-Breast-pCR` | Gene expression | 971 × 12,502 | Pathological complete response at surgery after neoadjuvant therapy for breast cancer, using pretreatment tumour RNA (222) | GEO series |
 | `Clinical-Breast-DM5y` | Gene expression | 895 × 10,504 | Distant metastasis within five years in untreated node-negative breast cancer, using tumour expression (224) | Study collection |
 | `Clinical-Preterm-Birth` | Other | 231 × 1,161 | Delivery before 37 completed weeks, using maternal plasma proteins (113) | Recruitment site |
-| `Clinical-Kidney-Rejection` | Gene expression | 309 × 58,824 | Acute rejection on a kidney transplant biopsy, using blood RNA collected at the same visit (136) | Sequencing date or block of dates |
+| `Clinical-Kidney-Rejection` | Gene expression | 290 × 58,824 | Acute rejection on a kidney transplant biopsy, using blood RNA collected at the same visit (120) | Plate or pair of plates |
 | `Clinical-GAinS-SRS1` | Other | 477 × 2,760 | SRS1 versus other sepsis endotypes, using day-one plasma proteins (271) | Block of assay plates |
 | `Clinical-ICC-OS18m` | Other | 270 × 7,211 | Overall survival in months, capped at 18, from resected intrahepatic cholangiocarcinoma tumour proteomes | FU-ICC plex block or centre |
 | `AML-Cytarabine` | Gene expression | 380 × 19,721 | Ex vivo cytarabine sensitivity of patient specimens, measured as bounded log10 IC50 in µM | Beat AML sequencing wave or FIMM library protocol |
 | `Clinical-GBM-OS24m` | Gene expression | 502 × 18,767 | Overall survival in months, capped at 24, from primary glioblastoma tumour RNA | TCGA tissue source group, CPTAC or CGGA sequencing cohort |
 
 The first seven tasks measure transfer between studies, sites or hospitals.
-Kidney rejection tests transfer across sequencing dates. GAinS tests technical variation
+Kidney rejection tests transfer across plate blocks. GAinS tests technical variation
 across assay plates. ICC mixes two centre holdouts with three technical
 holdouts within one centre. These designs do not establish clinical utility or
 prospective performance in an independent health system.
@@ -236,21 +236,29 @@ screening performance in the general population.
 links blood RNA to biopsy histology. A positive biopsy shows antibody-mediated
 rejection histology or T cell-mediated rejection, including borderline changes.
 Restrict controls to polyoma-negative biopsies. Cases have no such restriction,
-so polyoma status can contribute to apparent prediction. Of 311 eligible
-samples, exclude GC080710_H03 and GC080711_B05. Their gene counts exceed
-the archived single-end read totals in SRR14675578 and SRR14675592.
-Match columns by sample title, discard all four rows with the ambiguous
-names `1-Mar` and `2-Mar` and use log1p counts per million. Well coordinates,
-sequencing metadata and clinical labels never enter the RNA features.
+so polyoma status can contribute to apparent prediction. Among the 311 eligible
+samples, keep one per inferred recipient (290 samples, 120 cases). This includes
+GC080710_H03 and GC080711_B05, two controls whose deposited gene counts exceed
+the archived single-end read totals in SRR14675578 and SRR14675592. The
+discrepancy remains unresolved. Match columns by sample title, discard all four
+rows named `1-Mar` or `2-Mar` and use log1p counts per million.
 
-Use the date before `.HiSeq4000` in the original [PRJNA733336](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA733336)
-filenames. Hold out 30 August, 11 October, 16 October and 29 October 2019
-separately. Pool 13 November and 20 December 2019 with 20 July 2020.
-The sample prefixes span dates. These are technical holdouts.
 [Van Loon et al.](https://europepmc.org/articles/PMC9231008) report 384 samples
-from 365 recipients. Public records do not identify which biopsies belong to
-the same recipient. Repeat recipients may cross folds, so the results cannot
-establish generalisation to unseen patients or transplant centres.
+from 365 recipients. An audit of autosomal genotype concordance inferred 354
+recipients across the deposit. We use its 27 repeat groups (57 samples,
+including medium-confidence matches) to prevent leakage. The grouping is
+inferred and the difference from the published count remains unexplained.
+Within each eligible group, prefer a sample without concurrent Y-gene and
+XIST expression when available, then the most detected genes, then the most
+counts. The loader records the preferred accessions and retains the sole
+eligible sample when the preferred one is outside the task.
+
+Hold out the eight GC0807 plates in five blocks. Plates 10 and 13 contribute
+71 samples (30 cases), plate 11 contributes 39 (14), plates 12 and 15
+contribute 71 (28), plates 14 and 16 contribute 69 (25), and plate 17
+contributes 40 (23). These technical holdouts do not test transfer to new
+transplant centres. Recipient identifiers, plate labels and clinical metadata
+never enter the RNA features.
 
 **GAinS.** Use day-one plasma from [Mi and colleagues, PXD039875](https://www.ebi.ac.uk/pride/archive/projects/PXD039875).
 Remove 22 contamination-associated proteins before log2 transformation and
